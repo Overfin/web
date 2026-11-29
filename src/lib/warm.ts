@@ -68,8 +68,9 @@ async function warmSlides(profile: string) {
   if (!slides) {
     const home = keptHome<HomeData>(profile)?.data;
     if (!home) return;
+    const asked = Date.now();
     slides = await pickSlides(slideSources(home));
-    if (!keptSlides(profile)) keepSlides(profile, slides, 0);
+    if (!keptSlides(profile)) keepSlides(profile, slides, 0, asked);
   }
   await preloadSlides(slides, () => session.me?.activeProfile?.id === profile && router.route.parts[0] !== 'play');
 }

@@ -14,7 +14,7 @@
     list: 'trending' | 'popular' | 'upcoming';
     kind: 'movie' | 'series';
     availability: 'all' | 'library' | 'missing';
-    found?: (any: boolean) => void;
+    found?: (any: boolean, error?: unknown) => void;
     flags?: boolean;
     items?: TitleSummary[];
     href?: string;
@@ -26,7 +26,7 @@
       found(items.length > 0);
       return items;
     } catch (err) {
-      found(false); // answered, with nothing: the page doesn't wait for it
+      found(false, err); // answered, with nothing: the page doesn't wait for it
       throw err;
     }
   }

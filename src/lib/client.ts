@@ -18,6 +18,11 @@ export function leave() {
   leaving = true;
 }
 
+/** stay says signing out didn't happen after all (it failed). */
+export function stay() {
+  leaving = false;
+}
+
 /** hls loads hls.js, for browsers without native HLS, only once something plays. */
 export async function hls(): Promise<unknown> {
   return (await import('hls.js')).default;

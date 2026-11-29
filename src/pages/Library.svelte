@@ -19,7 +19,7 @@
   import { lastSort, rememberLibrary, rememberSort } from '../lib/lastlibrary';
   import { listKey as keyOf, listQuery, listSort, listSorts, type ListKept } from '../lib/lists';
   import { go } from '../lib/router.svelte';
-  import { session } from '../lib/session.svelte';
+  import { loadCategories, loadLibraries, session } from '../lib/session.svelte';
   import { categoryIdOf, categoryPath, correct } from '../lib/paths';
   import { visible } from '../lib/visible';
   import { landed } from '../lib/warm';
@@ -51,6 +51,12 @@
   });
   // svelte-ignore state_referenced_locally
   if (!category) rememberLibrary(id);
+  // The libraries, or the categories, failed to read: asked again here.
+  // svelte-ignore state_referenced_locally
+  if (category ? session.categoriesError !== undefined : session.librariesError !== undefined) {
+    // svelte-ignore state_referenced_locally
+    (category ? loadCategories() : loadLibraries()).then(() => more());
+  }
   // The page is shown anew for another library or sort (App keys it on the
   // address).
   // Without one in the address, the sort the profile last chose.
@@ -167,7 +173,13 @@
 </script>
 
 {#if !library}
-  <PageError notFound />
+  <!-- Not there, or not read (the failure in words, not "not found"). -->
+  {@const why = category ? session.categoriesError : session.librariesError}
+  {#if why !== undefined}
+    <PageError error={why} />
+  {:else}
+    <PageError notFound />
+  {/if}
 {:else}
   <!-- With several libraries, their names on top: this one marked. A
        category's are in the menu already. -->

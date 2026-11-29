@@ -8,7 +8,10 @@
 // keeps them. Inside an open menu or window, only its items are reached;
 // what Tab skips (tabindex -1: a row's arrows, the seasons but the chosen
 // one) or what's in data-arrows="skip" (the slideshow's own arrows, an
-// episode's marks) never is.
+// episode's marks) never is. On a TV, where there's no Tab, an item's own
+// buttons drawn over it (data-arrows="after" in its data-arrows-group: a
+// card's wish, Not interested, taking it out) come after it along its row
+// (withExtras).
 
 import { onTV } from './tv';
 
@@ -60,8 +63,21 @@ export function pick(from: Box, direction: Direction, boxes: Box[]): number {
   return row.reduce((best, c) => (off(c) < off(best) || (off(c) === off(best) && c.gap < best.gap) ? c : best)).i;
 }
 
+/** withExtras is where an arrow goes within an item and its own buttons
+ * (count of them), from the item (at -1) or its button at: one of the
+ * buttons (its index), the item (-1), 'fromItem' (on as if from the item:
+ * up, down, or right past the last button), or null (as usual, from the
+ * item itself: no buttons, or another way). Right goes from the item
+ * through its buttons, left back. */
+export function withExtras(direction: Direction, at: number, count: number): number | 'fromItem' | null {
+  if (at < 0) return direction === 'right' && count > 0 ? 0 : null;
+  if (direction === 'left') return at - 1;
+  if (direction === 'right' && at + 1 < count) return at + 1;
+  return 'fromItem';
+}
+
 // An item drawn over a bigger one (a card's play button over its poster) is
-// left to Tab: the arrows go to the bigger one.
+// left to Tab: the arrows go to the bigger one (on a TV, see withExtras).
 function onTop(box: Box, others: Box[]) {
   const x = (box.left + box.right) / 2;
   const y = (box.top + box.bottom) / 2;
@@ -113,8 +129,22 @@ export function arrows(event: KeyboardEvent): boolean {
     return true;
   }
   if (keepsArrows(current, direction)) return false;
+  // On a TV: within an item and its own buttons first.
+  let from: Element = current;
+  const group = onTV ? current.closest('[data-arrows-group]') : null;
+  if (group) {
+    const item = [...group.querySelectorAll<HTMLElement>(focusable)].find((e) => usable(e) && e.dataset.arrows !== 'after');
+    const extras = [...group.querySelectorAll<HTMLElement>('[data-arrows=after]')].filter((e) => e.matches(focusable) && usable(e));
+    const step = item ? withExtras(direction, current === item ? -1 : extras.indexOf(current as HTMLElement), extras.length) : null;
+    if (item && typeof step === 'number') {
+      event.preventDefault();
+      (step < 0 ? item : extras[step]).focus({ preventScroll: true });
+      return true;
+    }
+    if (item && step === 'fromItem') from = item;
+  }
   const scope = current.closest('dialog[open], [role=dialog], .dropdown') ?? document;
-  const elements = [...scope.querySelectorAll<HTMLElement>(focusable)].filter((e) => e !== current && usable(e));
+  const elements = [...scope.querySelectorAll<HTMLElement>(focusable)].filter((e) => e !== current && e !== from && usable(e));
   // The menu bar stays on top of the screen while the page scrolls: it's
   // taken where it belongs, at the page's top, so up reaches what's above
   // first.
@@ -126,7 +156,7 @@ export function arrows(event: KeyboardEvent): boolean {
   const boxes = elements.map(placed);
   const shown = elements.map((e, i) => ({ e, b: boxes[i] })).filter(({ b }) => b.right > b.left && b.bottom > b.top);
   const reachable = shown.filter(({ b }) => !onTop(b, boxes));
-  const to = pick(placed(current), direction, reachable.map(({ b }) => b));
+  const to = pick(placed(from), direction, reachable.map(({ b }) => b));
   // Nothing that way: the page scrolls as it would (its top, its end).
   if (to < 0) return false;
   event.preventDefault();

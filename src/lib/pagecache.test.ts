@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cached, keepList, keptList, pagesChanged } from './pagecache';
+import { cached, forgetPages, keepList, keptList, pagesChanged } from './pagecache';
 
 let n = 0;
 const key = () => `test:${++n}`;
@@ -65,5 +65,21 @@ describe('page cache', () => {
     vi.setSystemTime(Date.now() + 1000);
     pagesChanged();
     expect(keptList(k)).toBeNull();
+  });
+
+  it('forgets everything when another profile is chosen, answers on their way too', async () => {
+    const k = key();
+    const l = key();
+    await cached(k, async () => 1);
+    keepList(l, { items: [1] });
+    // Old: shown, and read again in the background, which lands after.
+    vi.setSystemTime(Date.now() + 6 * 60_000);
+    let answer: (v: number) => void = () => {};
+    expect(await cached(k, () => new Promise<number>((r) => (answer = r)))).toBe(1);
+    forgetPages();
+    answer(2);
+    await settle();
+    expect(keptList(l)).toBeNull();
+    expect(await cached(k, async () => 3)).toBe(3);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pick, type Box } from './spatial';
+import { pick, withExtras, type Box } from './spatial';
 
 const box = (left: number, top: number, width = 100, height = 150): Box => ({ left, top, right: left + width, bottom: top + height });
 
@@ -36,5 +36,26 @@ describe('pick', () => {
     const lone = box(0, 1000, 50, 50);
     const above = box(300, 600, 50, 50);
     expect(pick(lone, 'right', [above])).toBe(-1);
+  });
+});
+
+describe("a card's own buttons, on a TV", () => {
+  it('come after the card along its row: right goes through them, left back', () => {
+    expect(withExtras('right', -1, 2)).toBe(0);
+    expect(withExtras('right', 0, 2)).toBe(1);
+    expect(withExtras('left', 1, 2)).toBe(0);
+    expect(withExtras('left', 0, 2)).toBe(-1);
+  });
+
+  it('lead on as from the card past the last one, and up or down', () => {
+    expect(withExtras('right', 1, 2)).toBe('fromItem');
+    expect(withExtras('down', 0, 2)).toBe('fromItem');
+    expect(withExtras('up', 1, 2)).toBe('fromItem');
+  });
+
+  it('change nothing for a card without any, or another way than right', () => {
+    expect(withExtras('right', -1, 0)).toBeNull();
+    expect(withExtras('left', -1, 2)).toBeNull();
+    expect(withExtras('down', -1, 2)).toBeNull();
   });
 });

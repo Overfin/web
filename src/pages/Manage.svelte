@@ -7,7 +7,7 @@
   import { explain, overfin } from '../lib/client';
   import { confirmed } from '../lib/confirmed';
   import { confirm } from '../lib/dialog.svelte';
-  import { homeChanged } from '../lib/homecache';
+  import { forgetHome } from '../lib/homecache';
   import { i18n, t, tn } from '../lib/i18n.svelte';
   import { replace } from '../lib/router.svelte';
   import { loadCategories, mayAddProfile, session } from '../lib/session.svelte';
@@ -75,7 +75,9 @@
   // limits and preferences change what they show).
   async function act(p: Profile, action: (pin?: string) => Promise<unknown>, fail: (m: string) => void): Promise<boolean> {
     if (!(await confirmed(action, fail, t('manage.ownerPin')))) return false;
-    homeChanged();
+    // Its home rows and slideshow, kept in this tab, go: they may show
+    // titles its new limits leave out.
+    forgetHome(p.id);
     // The menu's categories, when this profile's own changed.
     if (p.id === session.me?.activeProfile?.id) loadCategories();
     await load();

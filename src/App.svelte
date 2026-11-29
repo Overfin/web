@@ -8,9 +8,8 @@
   import { explain, isError, overfin } from './lib/client';
   import { i18n, t } from './lib/i18n.svelte';
   import { go, router, takeScroll } from './lib/router.svelte';
-  import { loadCategories, offersDiscovery, offersWishes, picked, session, setPicked } from './lib/session.svelte';
-  import { pagesChanged } from './lib/pagecache';
-  import { homeChanged } from './lib/homecache';
+  import { loadCategories, loadLibraries, offersDiscovery, offersWishes, picked, session, setPicked } from './lib/session.svelte';
+  import { forgetTabState } from './lib/tabstate';
   import { applyTheme, rememberTheme } from './lib/theme';
   import Brand from './components/Brand.svelte';
   import Dialog from './components/Dialog.svelte';
@@ -65,14 +64,13 @@
       else phase = { kind: 'blocked', title: '', message: explain(err) };
       return;
     }
-    let libraries, profiles;
+    let profiles;
     try {
-      [libraries, profiles] = await Promise.all([overfin.libraries().catch(() => []), overfin.profiles()]);
+      [, profiles] = await Promise.all([loadLibraries(), overfin.profiles()]);
     } catch (err) {
       phase = { kind: 'blocked', title: '', message: explain(err) };
       return;
     }
-    session.libraries = libraries;
     [session.discovery] = await Promise.all([offersDiscovery(), loadCategories()]);
     session.wishes = offersWishes();
     session.kidsNeedLimits = profiles.some((p) => p.ageNeeded) && !!session.me.activeProfile?.owner;
@@ -96,7 +94,7 @@
   // The profile in use is the browser's on the server, not this tab's: one
   // chosen in another tab answers for this one too. Back in view, a tab
   // that finds another profile than the one it shows asks "Who's
-  // watching?" again, its kept pages marked old, rather than show one
+  // watching?" again, everything it kept dropped, rather than show one
   // profile's titles (a kids profile's) with another's answers.
   $effect(() => {
     const check = async () => {
@@ -104,8 +102,7 @@
       const now = await overfin.me().catch(() => null);
       const shown = session.me?.activeProfile?.id;
       if (!now || !shown || now.activeProfile?.id === shown) return;
-      pagesChanged();
-      homeChanged();
+      forgetTabState();
       session.me = now;
       setPicked(false);
       if (router.route.parts[0] !== 'play') go('/profiles');

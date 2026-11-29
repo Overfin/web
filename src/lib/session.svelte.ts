@@ -1,23 +1,43 @@
 // Who's here: the account, its active profile, and the libraries that
 // profile sees (each profile its own, kids limits included).
 import type { Category, Collection, Library, Me } from './sdk/overfin.js';
-import { overfin } from './client';
+import { overfin, OverfinError } from './client';
 
 export const session = $state<{
   me: Me | null; libraries: Library[]; categories: Category[]; librariesShown: boolean;
   collections: Collection[]; discovery: boolean; wishes: boolean; kidsNeedLimits: boolean;
+  // Why the libraries, or the categories, couldn't be read (none: read):
+  // their pages say so, rather than "not found".
+  librariesError?: unknown; categoriesError?: unknown;
 }>({
   me: null, libraries: [], categories: [], librariesShown: true, collections: [], discovery: false, wishes: false,
   kidsNeedLimits: false,
 });
+
+/** loadLibraries reads the libraries the profile sees; failed, none, and
+ * why (librariesError). */
+export async function loadLibraries() {
+  try {
+    session.libraries = await overfin.libraries();
+    session.librariesError = undefined;
+  } catch (err) {
+    session.libraries = [];
+    session.librariesError = err;
+  }
+}
 
 /** loadCategories reads what the menu shows: the operator's categories,
  * whether the libraries show (a server before 0.6 has no categories, and
  * shows them), and the collections the profile has films of (none before
  * 0.7: the menu leaves them out). */
 export async function loadCategories() {
+  session.categoriesError = undefined;
   const [c, collections] = await Promise.all([
-    overfin.categories().catch(() => ({ items: [], libraries: true })),
+    // A server before 0.6 has none (not found); another failure is kept.
+    overfin.categories().catch((err) => {
+      if (!(err instanceof OverfinError && err.status === 404)) session.categoriesError = err;
+      return { items: [], libraries: true };
+    }),
     overfin.collections().catch(() => []),
   ]);
   session.categories = c.items;
@@ -57,7 +77,7 @@ export function mayAddProfile(count: number): boolean {
 /** refresh reloads who's here, after a profile change. */
 export async function refresh() {
   session.me = await overfin.me();
-  session.libraries = await overfin.libraries().catch(() => []);
+  await loadLibraries();
   await loadCategories();
   session.discovery = await offersDiscovery();
   session.wishes = offersWishes();

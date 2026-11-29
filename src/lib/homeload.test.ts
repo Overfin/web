@@ -73,4 +73,12 @@ describe("the home page's rows, in one request", () => {
     answer = (p, q) => (p === '/titles/continue' ? new Error('down') : named(p, q));
     await expect(loadHome()).rejects.toThrow('down');
   });
+
+  it('fail when every other row failed and nothing is to continue, not look empty', async () => {
+    answer = (p) => (p === '/titles/continue' ? { items: [] } : new Error('offline'));
+    await expect(loadHome()).rejects.toThrow('offline');
+    // Something to continue: that shows.
+    answer = (p, q) => (p === '/titles/continue' ? named(p, q) : new Error('offline'));
+    expect((await loadHome()).resume).toHaveLength(1);
+  });
 });

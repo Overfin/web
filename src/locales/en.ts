@@ -40,6 +40,7 @@ export default {
   'nav.profiles': 'Manage profiles',
   'nav.account': 'Account',
   'nav.logout': 'Log out',
+  'nav.logoutFailed': 'Logging out didn’t go through. Try again.',
   'nav.chooseProfile': 'Choose a profile',
   'nav.switchProfile': 'Switch profile',
   'nav.menu': 'Profile menu',
@@ -447,4 +448,5 @@ export default {
   'error.name-taken': 'That name is already used.',
   'error.profile-limit-reached': 'This account has as many profiles as allowed.',
   'error.owner-only': 'Only the account owner can do this.',
+  'error.wishes-off': 'Adding wishes is switched off for this profile.',
 };

@@ -55,7 +55,7 @@
     if (!home) return;
     const out = (list: TitleSummary[]) => list.filter((i) => i.id !== id);
     home = { ...home, resume: out(home.resume), recommended: out(home.recommended), recent: out(home.recent) };
-    keepHome(profile, home, 0);
+    if (keptHome(profile)) keepHome(profile, home, 0); // not once dropped (forgetHome)
   }
 
   // Titles the profile isn't interested in, said here: out of its

@@ -20,6 +20,13 @@ export function offerUndo(message: string, undo: () => void | Promise<void>) {
   }, 8000);
 }
 
+/** dropUndo closes the message without taking the action back (another
+ * profile chosen: its Undo isn't this one's). */
+export function dropUndo() {
+  clearTimeout(timer);
+  undoState.current = null;
+}
+
 /** undoNow takes the action back and closes the message. */
 export async function undoNow() {
   const offer = undoState.current;

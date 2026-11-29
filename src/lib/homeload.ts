@@ -54,6 +54,10 @@ export async function loadHome() {
   // A row that failed is empty; Continue Watching failing fails the page.
   const items = (a: unknown): TitleSummary[] => (a instanceof Error ? [] : (a as { items: TitleSummary[] }).items);
   if (answers[0] instanceof Error) throw answers[0];
+  // Every other row failed, and nothing to continue: the failure, not a
+  // page that looks empty.
+  const failed = answers.slice(1).filter((a) => a instanceof Error);
+  if (failed.length === answers.length - 1 && !items(answers[0]).length) throw failed[0];
   const rest = answers.slice(1 + trending.length, 1 + trending.length + latest.length);
   const [leaving, recommended, recent, random] = answers.slice(-4).map(items);
   return {

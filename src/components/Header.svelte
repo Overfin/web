@@ -8,7 +8,8 @@
      the header; it closes with a tap outside, Escape, or going somewhere. -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { leave, overfin } from '../lib/client';
+  import { isError, leave, overfin, stay } from '../lib/client';
+  import { notice } from '../lib/dialog.svelte';
   import { t } from '../lib/i18n.svelte';
   import { librariesHref } from '../lib/lastlibrary';
   import { categoryIdOf, categoryPath } from '../lib/paths';
@@ -105,10 +106,27 @@
     }
   }
 
+  // Signed out only once the server says so: failed (offline, the server
+  // down), the session is still there, and the page says so and stays.
   async function logout() {
     leave();
+    let out: { logoutUrl?: string } = {};
+    try {
+      out = await overfin.logout();
+    } catch (err) {
+      // Already signed out (the session gone): as good as done.
+      if (!isError(err, 'not-authenticated')) {
+        stay();
+        notice(t('nav.logoutFailed'));
+        return;
+      }
+    }
     setPicked(false);
-    const out = await overfin.logout().catch(() => ({ logoutUrl: undefined }));
+    try {
+      sessionStorage.removeItem('overfin-web-search');
+    } catch {
+      // nothing kept
+    }
     location.href = out.logoutUrl || '/';
   }
 

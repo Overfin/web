@@ -19,6 +19,8 @@ interface Entry {
 
 const entries = new Map<string, Entry>();
 let changedAt = 0;
+// Counts forgetPages(): a read in the background from before keeps nothing.
+let generation = 0;
 
 function keep(key: string, value: Promise<unknown>, at = Date.now()) {
   const entry: Entry = { at, value, done: false };
@@ -39,7 +41,8 @@ export function cached<T>(key: string, read: () => Promise<T>): Promise<T> {
     if (!entry.done || Date.now() - entry.at <= fresh) return entry.value as Promise<T>;
     // Kept as of when it was asked: a change meanwhile makes it old.
     const at = Date.now();
-    read().then((value) => keep(key, Promise.resolve(value), at), () => {});
+    const gen = generation;
+    read().then((value) => gen === generation && keep(key, Promise.resolve(value), at), () => {});
     return entry.value as Promise<T>;
   }
   const value = read();
@@ -55,6 +58,15 @@ export function prefetch<T>(key: string, read: () => Promise<T>) {
 /** pagesChanged says something pages show changed: every kept answer is
  * read again the next time it's shown. */
 export function pagesChanged() {
+  changedAt = Date.now();
+}
+
+/** forgetPages drops every kept answer and list (another profile chosen):
+ * nothing read before shows again. */
+export function forgetPages() {
+  generation++;
+  entries.clear();
+  lists.clear();
   changedAt = Date.now();
 }
 

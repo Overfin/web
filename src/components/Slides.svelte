@@ -14,7 +14,7 @@
   import { overfin } from '../lib/client';
   import { ageText, duration } from '../lib/format';
   import { num, t } from '../lib/i18n.svelte';
-  import { keepSlides, keptSlides } from '../lib/homecache';
+  import { keepSlideIndex, keepSlides, keptSlides } from '../lib/homecache';
   import { score } from '../lib/score';
   import { weigh } from '../lib/weigh';
   import { play } from '../lib/play';
@@ -67,9 +67,10 @@
     }
     // Each title's page, for its overview and genres; those that fail are
     // left out (slides).
+    const asked = Date.now();
     pickSlides({ random }).then((picked) => {
       slides = picked;
-      keepSlides(profile, slides, 0);
+      keepSlides(profile, slides, 0, asked);
       pending = false;
       // The mix is new each time: it starts at its first slide.
       show(0);
@@ -79,7 +80,7 @@
   function show(i: number) {
     if (!slides.length) return;
     index = (i + slides.length) % slides.length;
-    keepSlides(profile, slides, index);
+    keepSlideIndex(profile, index);
     seen = new Set([...seen, index, (index + 1) % slides.length]);
   }
 

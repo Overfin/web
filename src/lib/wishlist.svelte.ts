@@ -23,6 +23,7 @@ export function loadWishes(fresh = false): Promise<void> {
   wishes.loaded = false; // the previous profile's no longer
   wishes.on = true;
   const reading: Promise<void> = overfin.wishlist().then((w) => {
+    if (loading !== reading) return; // forgotten, or read again, since
     wishes.ids = Object.fromEntries(w.items.map((i) => [i.title.id, true as const]));
     wishes.on = w.on;
     wishes.loaded = true;
@@ -34,11 +35,22 @@ export function loadWishes(fresh = false): Promise<void> {
   return loading;
 }
 
+/** forgetWishes forgets the wishlist read (another profile chosen): the
+ * next page reads the new profile's. */
+export function forgetWishes() {
+  loading = null;
+  loadedFor = '';
+  wishes.ids = {};
+  wishes.loaded = false;
+  wishes.on = true;
+}
+
 /** wishable says whether x can go on the wishlist: offered, and a film
  * not here, a season not here whole, or a series with such seasons
  * (seasons): never an episode. */
 export function wishable(x: TitleSummary, seasons?: TitleSummary[]): boolean {
-  if (!session.wishes || x.availability === 'available') return false;
+  // Off for this profile (its owner's choice): nothing offered.
+  if (!session.wishes || (wishes.loaded && !wishes.on) || x.availability === 'available') return false;
   switch (x.kind) {
     case 'movie':
       return !x.playable;

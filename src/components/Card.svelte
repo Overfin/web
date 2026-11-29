@@ -88,7 +88,9 @@
   }
 </script>
 
-<div class="cardbox" class:wide>
+<!-- On a TV, its wish and remove buttons come after it with the arrows
+     (lib/spatial). -->
+<div class="cardbox" class:wide data-arrows-group>
   <svelte:element this={item.upcoming ? 'div' : 'a'} class="card" class:wide href={item.upcoming ? undefined : titlePathOf(target)}
     onpointerenter={item.upcoming ? undefined : soon} onpointerleave={cancel} role={item.upcoming ? 'group' : undefined}
     ontouchstart={() => !item.upcoming && prefetchTitle(target.id)} onfocus={() => !item.upcoming && prefetchTitle(target.id)}>
@@ -120,7 +122,7 @@
     </button>
   {/if}
   {#if wishing}
-    <button class="act ask" class:on={wished} type="button" aria-pressed={wished}
+    <button class="act ask" class:on={wished} type="button" aria-pressed={wished} data-arrows="after"
       aria-label={(wished ? t('wish.on') : t('wish.add')) + ' : ' + item.name} title={wished ? t('wish.on') : t('wish.add')}
       onclick={() => toggleWish(item)}>
       {#if wished}
@@ -131,7 +133,7 @@
     </button>
   {/if}
   {#if remove}
-    <button class="remove" type="button" title={removeLabel ?? t('home.removeFromContinue')}
+    <button class="remove" type="button" data-arrows="after" title={removeLabel ?? t('home.removeFromContinue')}
       aria-label={(removeLabel ?? t('home.removeFromContinue')) + ' : ' + item.name}
       onclick={takeOut}>✕</button>
   {/if}

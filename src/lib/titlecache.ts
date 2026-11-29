@@ -26,6 +26,12 @@ export function similarOf(id: string): Promise<TitleSummary[]> {
 // The pictures already asked for, so each is only asked once.
 const pictured = new Set<string>();
 
+/** forgetPictured forgets which pictures were asked for (another profile
+ * chosen). */
+export function forgetPictured() {
+  pictured.clear();
+}
+
 /** prefetchTitle reads a title's page ahead, for its card's link, and the
  * pictures its top shows (the browser keeps them for the page). */
 export function prefetchTitle(id: string) {

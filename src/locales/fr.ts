@@ -41,6 +41,7 @@ const fr: Record<keyof typeof en, string> = {
   'nav.profiles': 'Gérer les profils',
   'nav.account': 'Compte',
   'nav.logout': 'Se déconnecter',
+  'nav.logoutFailed': 'La déconnexion n’a pas abouti. Veuillez réessayer.',
   'nav.chooseProfile': 'Choisir un profil',
   'nav.switchProfile': 'Changer de profil',
   'nav.menu': 'Menu du profil',
@@ -448,6 +449,7 @@ const fr: Record<keyof typeof en, string> = {
   'error.name-taken': 'Ce nom est déjà utilisé.',
   'error.profile-limit-reached': 'Ce compte a atteint son nombre maximal de profils.',
   'error.owner-only': 'Seul le titulaire du compte peut faire cela.',
+  'error.wishes-off': 'L’ajout de souhaits est désactivé pour ce profil.',
 };
 
 export default fr;

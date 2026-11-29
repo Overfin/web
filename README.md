@@ -51,7 +51,8 @@ TypeScript, on Overfin's
   taking playback back from another device, and the same keys whatever has
   the focus (arrows seek and change the volume, Space plays and pauses).
 - **Keyboards and remotes**: once something has the focus, the arrows go from
-  item to item (`src/lib/spatial.ts`).
+  item to item (`src/lib/spatial.ts`); on a TV, a card's own buttons (its
+  wish, taking it out) come after it along its row.
 - **TVs** (`src/lib/tv.ts`: their browsers, or `?tv=1` to try it): the player
   takes a remote's keys, and the site drops its blur, shadows and fades and
   reads nothing ahead.

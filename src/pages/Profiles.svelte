@@ -7,6 +7,7 @@
   import { t } from '../lib/i18n.svelte';
   import { go } from '../lib/router.svelte';
   import { mayAddProfile, refresh, session, setPicked } from '../lib/session.svelte';
+  import { forgetTabState } from '../lib/tabstate';
   import Modal from '../components/Modal.svelte';
   import NewProfile from '../components/NewProfile.svelte';
   import PageError from '../components/PageError.svelte';
@@ -27,8 +28,17 @@
     }
     try {
       await overfin.activateProfile(p.id, pin);
+      // Nothing the tab kept for another profile is shown for this one.
+      forgetTabState();
       setPicked(true);
-      await refresh();
+      try {
+        await refresh();
+      } catch {
+        // Chosen on the server, but the site couldn't learn it: it starts
+        // over, rather than go on as the profile it had.
+        location.reload();
+        return;
+      }
       go('/');
     } catch (err) {
       // A PIN set since the list was read: ask it, once; the list is read
