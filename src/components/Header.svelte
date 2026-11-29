@@ -2,8 +2,7 @@
      and the player: home, discovery, the operator's categories, and the
      libraries unless the operator took them out (one item, however
      many there are), then a menu for who's watching (the profile's list, its favorites,
-     switching, managing profiles, the account, the control panel for
-     admins, logging out).
+     switching, managing profiles, the account, logging out).
      On phones the sections open from a button on the left, as a list under
      the header; it closes with a tap outside, Escape, or going somewhere. -->
 <script lang="ts">
@@ -21,18 +20,6 @@
   const name = $derived(session.me?.activeProfile?.name ?? t('nav.chooseProfile'));
   // Where Libraries leads: read again as the address changes.
   const libraries = $derived((void router.route, librariesHref(session.libraries)));
-
-  // The control panel, for admins, when the server gives its address (a
-  // web address only).
-  const panel = $derived.by(() => {
-    const url = session.me?.panel;
-    if (!url) return '';
-    try {
-      return ['http:', 'https:'].includes(new URL(url, location.href).protocol) ? url : '';
-    } catch {
-      return '';
-    }
-  });
 
   let open = $state(false);
   let sections = $state<HTMLElement>();
@@ -196,9 +183,6 @@
         <a href="/profiles">{t('nav.switchProfile')}</a>
         <a href="/manage">{t('nav.profiles')}</a>
         <a href="/account">{t('nav.account')}</a>
-        <!-- Not one of the site's pages: target="_self" has the browser
-             open it, in this tab. -->
-        {#if panel}<a href={panel} target="_self">{t('nav.panel')}</a>{/if}
         <button type="button" onclick={logout}>{t('nav.logout')}</button>
       </div>
     {/if}
