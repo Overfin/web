@@ -141,7 +141,7 @@ with it (`public/licenses/hls.js.txt`).
 
 ## How it's made
 
-overfin-web is designed by its maintainer, who makes the architecture, security and product decisions, and written by Claude (Anthropic's AI); Claude's commits carry a `Co-Authored-By: Claude` trailer. The code is checked by its type check, its tests and a build that must match the committed `dist/`; it hasn't had an independent security review yet.
+overfin-web's maintainer defines its product vision, architecture, security model and engineering rules, and retains authority over design decisions. Claude (Anthropic's AI) writes most of the code within those rules. Claude's commits carry a `Co-Authored-By: Claude` trailer. The code is checked by its type check, automated tests and a build that must match the committed `dist/`. It hasn't had an independent security review yet.
 
 ## License
 
