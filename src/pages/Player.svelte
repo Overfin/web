@@ -19,9 +19,8 @@
   import { ageText, clock, duration } from '../lib/format';
   import { gapEnd, rangesOf } from '../lib/gap';
   import { i18n, t, type Key } from '../lib/i18n.svelte';
-  import { playInstead, takeStart } from '../lib/play';
-  import { correct, playPath, titleIdOf, titlePath } from '../lib/paths';
-  import { canGoBack, replace } from '../lib/router.svelte';
+  import { atEnd, leavePlayer, playInstead, takeStart } from '../lib/play';
+  import { correct, playPath, titleIdOf } from '../lib/paths';
   import SeekBar from '../components/SeekBar.svelte';
   import { onTV } from '../lib/tv';
 
@@ -192,8 +191,8 @@
     const v = video;
     Promise.resolve(change()).catch(() => {}); // the player shows its own failure
     v?.addEventListener('canplay', function ready() {
-      if (run !== changes) return; // a newer pick's stream: that one decides
       v.removeEventListener('canplay', ready);
+      if (run !== changes) return; // a newer pick's stream: that one decides
       if (playOn && v.paused) v.play().catch(() => {});
       playOn = null;
     });
@@ -471,7 +470,9 @@
 
   function timeUpdate() {
     if (!video || !player) return;
-    if (!scrubbing) positionMs = video.currentTime * 1000;
+    // The player's place: while a stream is replaced, the emptied video
+    // says 0, the player the place it was at.
+    if (!scrubbing) positionMs = player.positionMs;
     const b = video.buffered;
     for (let i = 0; i < b.length; i++) {
       if (b.start(i) <= video.currentTime + 1 && b.end(i) >= video.currentTime) bufferedMs = b.end(i) * 1000;
@@ -664,7 +665,8 @@
             return img;
           });
           audio = pb.audioTrack ?? '';
-          subtitles = player?.subtitleTrack ?? pb.subtitleTrack ?? '';
+          // Once the player is there, it says (null: none chosen).
+          subtitles = player ? (player.subtitleTrack ?? '') : (pb.subtitleTrack ?? '');
           remembered = fallbacks.count();
         },
         onTakenOver(device) {
@@ -672,13 +674,17 @@
         },
         onError(err) {
           notice = { text: explain(err), takenOver: false };
+          playOn = null; // a pick's stream that never came: nothing waits for it
         },
         onReconnecting(on) {
           reconnecting = on;
         },
-        // At the end of an episode, the next one, unless cancelled.
+        // At the end of an episode, the next one, unless cancelled; at the
+        // end of a film or a last episode (or after Cancel), out of the
+        // player: its stream is over.
         onEnded() {
-          if (next && !dismissed) goNext();
+          if (atEnd(!!next, dismissed) === 'next') goNext();
+          else back();
         },
       });
       // Left while it was starting: nobody watches it.
@@ -694,8 +700,14 @@
   // Back where the person came from; opened from a link, to the title's
   // page.
   function back() {
-    if (canGoBack()) history.back();
-    else replace(titlePath(fullId));
+    leavePlayer(fullId);
+  }
+
+  // Back to the page from the browser's cache (Back after leaving the
+  // site): its playback was closed as the page went (pagehide), so it
+  // loads again, and plays from where it stopped.
+  function pageShow(event: PageTransitionEvent) {
+    if (event.persisted) location.reload();
   }
 
   // Leaving the screen, or the page, ends the playback.
@@ -736,7 +748,7 @@
   }
 </script>
 
-<svelte:window onpagehide={() => close()} />
+<svelte:window onpagehide={() => close()} onpageshow={pageShow} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions: pointer moves only wake the controls -->
 <div class="player" class:idle={!shown} onpointermove={wake} onpointerdowncapture={(e) => (lastPointer = e.pointerType)} onwheel={wheel}>
