@@ -11,7 +11,7 @@
      after 3 s without moving, and stay while paused. -->
 <script lang="ts">
   import { homeChanged } from '../lib/homecache';
-  import { sizes, srcset } from '../lib/images';
+  import { sized, sizes, srcset } from '../lib/images';
   import { onDestroy, onMount, untrack } from 'svelte';
   import type { Player, Playback, Segment, Title, TitleSummary } from '../lib/sdk/overfin.js';
   import { channelsName as copyChannels, codecName, fallbacks, rangeName as copyRange } from '../lib/sdk/overfin.js';
@@ -523,6 +523,69 @@
     close(positionMs >= upNextAt);
     playInstead(n.id, n.userState?.played ? 0 : (n.userState?.positionMs ?? 0));
   }
+
+  // ---- What plays, told to the device (Media Session) ----------------------------
+
+  // The device's own controls (a phone's lock screen and notifications,
+  // headphones, a keyboard's media keys, the Android app's) show what
+  // plays and act through the player, as its buttons do.
+  const session = typeof navigator !== 'undefined' && 'mediaSession' in navigator ? navigator.mediaSession : null;
+  $effect(() => {
+    const it = shownTitle;
+    if (!session || !it) return;
+    const episode = it.kind === 'episode';
+    const picture = episode ? it.images?.primary ?? it.images?.thumb : it.images?.primary;
+    session.metadata = new MediaMetadata({
+      title: it.name,
+      artist: episode ? it.series?.name ?? '' : '',
+      album: episode ? t('item.seasonEpisodeShort', { season: it.seasonNumber ?? '?', episode: it.episodeNumber ?? '?' }) : '',
+      artwork: picture ? [{ src: sized(picture, episode ? 'still' : 'poster', 512) }] : [],
+    });
+  });
+  $effect(() => {
+    if (session) session.playbackState = paused ? 'paused' : 'playing';
+  });
+  $effect(() => {
+    if (!session || !durationMs) return;
+    try {
+      session.setPositionState({ duration: durationMs / 1000, position: Math.min(positionMs, durationMs) / 1000, playbackRate: 1 });
+    } catch {
+      // A position the browser refuses: left as it was.
+    }
+  });
+  $effect(() => {
+    if (!session) return;
+    const actions: [MediaSessionAction, MediaSessionActionHandler | null][] = [
+      ['play', () => { if (video?.paused) togglePlay(); }],
+      ['pause', () => { if (video && !video.paused) togglePlay(); }],
+      ['seekbackward', (d) => jump(-(d.seekOffset || 10))],
+      ['seekforward', (d) => jump(d.seekOffset || 10)],
+      ['seekto', (d) => { if (d.seekTime !== undefined) seekTo(d.seekTime * 1000); }],
+      ['nexttrack', next ? () => goNext() : null],
+    ];
+    for (const [action, fn] of actions) {
+      try {
+        session.setActionHandler(action, fn);
+      } catch {
+        // An action this browser doesn't know.
+      }
+    }
+  });
+  onDestroy(() => {
+    if (!session) return;
+    for (const action of ['play', 'pause', 'seekbackward', 'seekforward', 'seekto', 'nexttrack'] as MediaSessionAction[]) {
+      try {
+        session.setActionHandler(action, null);
+      } catch {
+        // As above.
+      }
+    }
+    // The next episode's player sets its own as it opens.
+    if (!handover) {
+      session.metadata = null;
+      session.playbackState = 'none';
+    }
+  });
 
   // ---- Quality and how it plays ------------------------------------------------
 
@@ -1072,6 +1135,10 @@
     transition: bottom .25s; font-size: clamp(1rem, 2.6vw, 2.1rem); line-height: 1.35; color: #fff;
   }
   .captions.raised { bottom: 9.5rem; }
+  /* The Android app's picture-in-picture window (html.pip, set by the
+     app): the video and its subtitles alone, sized to the small window. */
+  :global(html.pip) .player > :not(video, .pictures, .captions) { display: none !important; }
+  :global(html.pip) .captions { bottom: 4%; font-size: max(10px, 5vw); }
   .captions :global(span) {
     display: table; margin: 0 auto .15em; padding: .05em .4em; background: rgba(0, 0, 0, .65); border-radius: 4px;
     white-space: pre-line; text-shadow: 0 1px 2px #000;
