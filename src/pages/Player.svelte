@@ -14,7 +14,7 @@
   import { sized, sizes, srcset } from '../lib/images';
   import { onDestroy, onMount, untrack } from 'svelte';
   import type { Player, Playback, Segment, Title, TitleSummary } from '../lib/sdk/overfin.js';
-  import { channelsName as copyChannels, codecName, fallbacks, rangeName as copyRange } from '../lib/sdk/overfin.js';
+  import { channelsName as copyChannels, codecName, fallbacks, nativeVideo, rangeName as copyRange } from '../lib/sdk/overfin.js';
   import { explain, hls, overfin } from '../lib/client';
   import { ageText, clock, duration } from '../lib/format';
   import { gapEnd, rangesOf } from '../lib/gap';
@@ -31,6 +31,11 @@
   let fullId = '';
 
   let video = $state<HTMLVideoElement>();
+  // In Overfin's app with its own player, the video plays there, under
+  // the page: an element standing in for <video> (the SDK's nativeVideo).
+  const videoTag = nativeVideo() || 'video';
+  const native = videoTag !== 'video';
+  const mediaAttributes: Record<string, unknown> = { autoplay: true, playsinline: true };
   // Subtitles that are pictures are drawn here, over the video, by the SDK.
   let pictureCanvas = $state<HTMLCanvasElement>();
   let player: Player | null = null;
@@ -814,15 +819,15 @@
 <svelte:window onpagehide={() => close()} onpageshow={pageShow} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions: pointer moves only wake the controls -->
-<div class="player" class:idle={!shown} onpointermove={wake} onpointerdowncapture={(e) => (lastPointer = e.pointerType)} onwheel={wheel}>
+<div class="player" class:idle={!shown} class:native onpointermove={wake} onpointerdowncapture={(e) => (lastPointer = e.pointerType)} onwheel={wheel}>
   <!-- What plays, for screen readers and the tab's title (lib/tabtitle). -->
   {#if title || shownTitle}<h1 class="sr-only">{title || shownTitle?.series?.name || shownTitle?.name}</h1>{/if}
   <!-- svelte-ignore a11y_media_has_caption: subtitles come from the server's tracks -->
-  <video bind:this={video} autoplay playsinline
+  <svelte:element this={videoTag} class="video" bind:this={video} {...mediaAttributes}
     onclick={pictureClick} ondblclick={pictureDoubleClick}
     ontimeupdate={timeUpdate} onplay={() => { paused = false; blocked = false; }} onpause={() => (paused = true)}
     onwaiting={() => (waiting = true)} onplaying={() => { waiting = false; started = true; }} oncanplay={() => { waiting = false; tryStart(); }}
-    onvolumechange={() => { if (video) { volume = video.volume; muted = video.muted; } }}></video>
+    onvolumechange={() => { if (video) { volume = video.volume; muted = video.muted; } }}></svelte:element>
   <canvas class="pictures" bind:this={pictureCanvas}></canvas>
 
   {#if !started && !notice}
@@ -1093,7 +1098,11 @@
   .player.idle { cursor: none; }
   /* Layers, spelled out: a video can be composited above what follows it. */
   /* manipulation: a double tap seeks, never zooms. */
-  video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 0; touch-action: manipulation; }
+  .video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 0; touch-action: manipulation; }
+  /* The app's own player draws the picture under the page: the page lets
+     it through. */
+  .player.native, .native .video { background: transparent; }
+  :global(html:has(overfin-video)), :global(html:has(overfin-video) body) { background: transparent !important; }
   .pictures { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
   .controls { position: absolute; z-index: 2; left: 0; right: 0; padding: .6rem clamp(.75rem, 2vw, 1.5rem); transition: opacity .25s; }
   .idle .controls { opacity: 0; pointer-events: none; }
@@ -1137,7 +1146,7 @@
   .captions.raised { bottom: 9.5rem; }
   /* The Android app's picture-in-picture window (html.pip, set by the
      app): the video and its subtitles alone, sized to the small window. */
-  :global(html.pip) .player > :not(video, .pictures, .captions) { display: none !important; }
+  :global(html.pip) .player > :not(.video, .pictures, .captions) { display: none !important; }
   :global(html.pip) .captions { bottom: 4%; font-size: max(10px, 5vw); }
   .captions :global(span) {
     display: table; margin: 0 auto .15em; padding: .05em .4em; background: rgba(0, 0, 0, .65); border-radius: 4px;
