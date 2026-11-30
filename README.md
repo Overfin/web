@@ -117,6 +117,11 @@ updates.
 - **Never name the software underneath** to the people using the site.
 - **hls.js loads only when something plays,** so the site stays light on
   phones and TVs.
+- **Only the home slideshow loads pictures ahead,** with one exception: a
+  card hovered or focused reads its title's page and the pictures its top
+  shows, and an episode's page its previous and next episodes'. None of it
+  while a video plays, when the browser asks to save data, or on a TV
+  (`src/lib/readahead.ts`).
 
 ## How it's served
 

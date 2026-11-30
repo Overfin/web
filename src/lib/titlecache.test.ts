@@ -28,6 +28,8 @@ vi.mock('./pagecache', () => ({
 }));
 vi.mock('./session.svelte', () => ({ session: { me: { activeProfile: { id: 'p1' } } } }));
 vi.mock('./tv', () => ({ onTV: false }));
+const route = { parts: ['title'] };
+vi.mock('./router.svelte', () => ({ router: { route } }));
 const preloaded: string[] = [];
 vi.mock('./images', () => ({
   preload: (img: { url: string } | undefined, kind: string) => img && preloaded.push(`${kind} ${img.url}`),
@@ -80,5 +82,19 @@ describe("title pages through the page cache", () => {
     prefetchTitle('title_movie_tmdb_2');
     await vi.waitFor(() => expect(preloaded).toEqual(['image backdrop b', 'poster p', 'logo l']));
     expect(keys).toContain('p1:title:title_movie_tmdb_2'); // read again, not only ahead
+  });
+
+  it('reads nothing ahead while a video plays, nor when the browser asks to save data', async () => {
+    route.parts = ['play'];
+    prefetchTitle('title_movie_tmdb_3');
+    route.parts = ['title'];
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
+    prefetchTitle('title_movie_tmdb_4');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked).toEqual([]);
+    expect(preloaded).toEqual([]);
+    Object.defineProperty(navigator, 'connection', { value: undefined, configurable: true });
+    prefetchTitle('title_movie_tmdb_4');
+    await vi.waitFor(() => expect(preloaded).toEqual(['image backdrop b', 'poster p', 'logo l']));
   });
 });

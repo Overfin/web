@@ -4,6 +4,7 @@ import type { Title, TitleSummary } from './sdk/overfin.js';
 import { preload, screenWidth, sized, sizes } from './images';
 import { overfin } from './client';
 import { cached, prefetch } from './pagecache';
+import { readAheadPaused } from './readahead';
 import { session } from './session.svelte';
 import { onTV } from './tv';
 
@@ -32,10 +33,13 @@ export function forgetPictured() {
   pictured.clear();
 }
 
-/** prefetchTitle reads a title's page ahead, for its card's link, and the
- * pictures its top shows (the browser keeps them for the page). */
+/** prefetchTitle reads a title's page ahead, for its card's link (or an
+ * episode's neighbours), and the pictures its top shows (the browser keeps
+ * them for the page). */
 export function prefetchTitle(id: string) {
-  if (onTV) return; // a cursor passing over cards would keep a TV busy
+  // A cursor passing over cards would keep a TV busy; never while a
+  // video plays, nor when the browser asks to save data (readahead).
+  if (onTV || readAheadPaused()) return;
   prefetch(`${who()}:similar:${id}`, () => overfin.similar(id));
   if (pictured.has(id)) {
     prefetch(`${who()}:title:${keyOf(id)}`, () => overfin.title(id));

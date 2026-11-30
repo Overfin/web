@@ -17,6 +17,7 @@ import { categoryPath } from './paths';
 import { cached, keepList, keptList } from './pagecache';
 import { router } from './router.svelte';
 import { session } from './session.svelte';
+import { readAheadPaused } from './readahead';
 import { pickSlides, preloadSlides, slideSources } from './slides';
 import type { Title } from './sdk/overfin.js';
 
@@ -72,11 +73,7 @@ async function warmSlides(profile: string) {
     slides = await pickSlides(slideSources(home));
     if (!keptSlides(profile)) keepSlides(profile, slides, 0, asked);
   }
-  await preloadSlides(slides, () => session.me?.activeProfile?.id === profile && router.route.parts[0] !== 'play');
-}
-
-function saveData(): boolean {
-  return !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+  await preloadSlides(slides, () => session.me?.activeProfile?.id === profile && !readAheadPaused());
 }
 
 let warmed = '';
@@ -97,9 +94,9 @@ export function warmLater() {
 
 async function warm() {
   const profile = session.me?.activeProfile?.id;
-  if (!profile || warmed === profile || saveData() || onTV) return;
+  if (!profile || warmed === profile || readAheadPaused() || onTV) return;
   const where = router.route.parts[0];
-  if (where === 'play' || where === 'profiles') return; // once one's chosen, or the video's over
+  if (where === 'profiles') return; // once one's chosen
   warmed = profile;
   const steps: (() => Promise<unknown>)[] = [() => warmHome(profile)];
   if (session.discovery) {
