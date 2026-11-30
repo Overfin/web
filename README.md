@@ -115,6 +115,13 @@ updates.
 - **Usable with a keyboard or a TV remote:** real buttons and links, visible
   focus, the site's own dialogs instead of the browser's.
 - **Never name the software underneath** to the people using the site.
+- **No codec or container names for the people watching,** with one
+  exception: the player's information panel, which people open on purpose
+  to see a copy's technical details, names them.
+- **A title is the same, here or not:** the same page and buttons; only the
+  main action differs (play, or wish). Marks that say what can be watched
+  now ("Not here yet", "Incomplete", "Unavailable", and Search's "In the
+  library" and "Not in the library") are part of that, not against it.
 - **hls.js loads only when something plays,** so the site stays light on
   phones and TVs.
 - **Only the home slideshow loads pictures ahead,** with one exception: a
