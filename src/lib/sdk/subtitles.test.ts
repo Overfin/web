@@ -5,8 +5,8 @@ describe('parseVTT', () => {
   it('reads Overfin’s WebVTT into cues, in seconds', () => {
     const vtt = 'WEBVTT\n\n00:01.500 --> 00:02.000\nHi\n\n01:02:03.250 --> 01:02:04.000\nTwo\nlines\n\n00:05.000 --> 00:06.000\n';
     expect(parseVTT(vtt)).toEqual([
-      { start: 1.5, end: 2, text: 'Hi' },
-      { start: 3723.25, end: 3724, text: 'Two\nlines' },
+      { start: 1.5, end: 2, text: 'Hi', settings: {} },
+      { start: 3723.25, end: 3724, text: 'Two\nlines', settings: {} },
     ]);
   });
 });

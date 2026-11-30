@@ -432,22 +432,40 @@
   // browser still reads the track the SDK turns on (kept hidden), and says
   // when its lines change.
   let captions = $state<HTMLDivElement>();
+  let captionsTop = $state<HTMLDivElement>();
+  let captionsMiddle = $state<HTMLDivElement>();
   let cueTrack: TextTrack | null = null;
   let drawn = '';
+  // Where a cue sits, from its settings (a subtitle's {\an8}, say): at
+  // the top, in the middle or at the bottom; on the left, the right or in
+  // the centre.
+  function rowOf(cue: VTTCue): 'top' | 'middle' | 'bottom' {
+    if (cue.line === 'auto') return 'bottom';
+    if (cue.snapToLines) return cue.line >= 0 ? 'top' : 'bottom';
+    return cue.line < 33 ? 'top' : cue.line < 67 ? 'middle' : 'bottom';
+  }
+  function sideOf(cue: VTTCue): string {
+    return cue.align === 'left' || cue.align === 'start' ? 'left' : cue.align === 'right' || cue.align === 'end' ? 'right' : '';
+  }
   function drawCues() {
-    if (!captions) return;
+    if (!captions || !captionsTop || !captionsMiddle) return;
     // The lines at this time, from the cues: the browser's active cues
     // lag while paused at the start.
     const now = video?.currentTime ?? 0;
     const lines = (Array.from(cueTrack?.cues ?? []) as VTTCue[]).filter((c) => c.startTime <= now && now < c.endTime);
-    const shownNow = lines.map((c) => c.text).join('\n');
+    const shownNow = lines.map((c) => `${rowOf(c)}|${sideOf(c)}|${c.text}`).join('\n');
     if (shownNow === drawn) return;
     drawn = shownNow;
-    captions.replaceChildren(...lines.map((cue) => {
-      const line = document.createElement('span');
-      line.append(cue.getCueAsHTML()); // the server sanitized it (WebVTT, rule 17)
-      return line;
-    }));
+    const rows = { top: captionsTop, middle: captionsMiddle, bottom: captions };
+    for (const [row, box] of Object.entries(rows)) {
+      box.replaceChildren(...lines.filter((cue) => rowOf(cue) === row).map((cue) => {
+        const line = document.createElement('span');
+        const side = sideOf(cue);
+        if (side) line.className = side;
+        line.append(cue.getCueAsHTML()); // the server sanitized it (WebVTT, rule 17)
+        return line;
+      }));
+    }
   }
   function followCues() {
     if (!video) return;
@@ -870,6 +888,8 @@
   {#if reconnecting && !notice}
     <p class="reconnecting" role="status">{t('player.reconnecting')}</p>
   {/if}
+  <div class="captions top" bind:this={captionsTop} aria-live="off"></div>
+  <div class="captions middle" bind:this={captionsMiddle} aria-live="off"></div>
   <div class="captions" class:raised={shown} bind:this={captions} aria-live="off"></div>
   {#if osd}
     <div class="osd" aria-live="polite">{osd}</div>
@@ -1144,10 +1164,17 @@
     transition: bottom .25s; font-size: clamp(1rem, 2.6vw, 2.1rem); line-height: 1.35; color: #fff;
   }
   .captions.raised { bottom: 9.5rem; }
+  /* Cues placed elsewhere (a subtitle's {\an8}): at the top, below the
+     controls when they show; in the middle. */
+  .captions.top { top: 4%; bottom: auto; }
+  .captions.middle { top: 50%; bottom: auto; transform: translateY(-50%); }
+  .captions :global(span.left) { margin-left: 0; }
+  .captions :global(span.right) { margin-right: 0; }
   /* The Android app's picture-in-picture window (html.pip, set by the
      app): the video and its subtitles alone, sized to the small window. */
   :global(html.pip) .player > :not(.video, .pictures, .captions) { display: none !important; }
-  :global(html.pip) .captions { bottom: 4%; font-size: max(10px, 5vw); }
+  :global(html.pip) .captions { font-size: max(10px, 5vw); }
+  :global(html.pip) .captions:not(.top, .middle) { bottom: 4%; }
   .captions :global(span) {
     display: table; margin: 0 auto .15em; padding: .05em .4em; background: rgba(0, 0, 0, .65); border-radius: 4px;
     white-space: pre-line; text-shadow: 0 1px 2px #000;
