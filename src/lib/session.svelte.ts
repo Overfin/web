@@ -45,8 +45,8 @@ export async function loadCategories() {
   session.collections = collections;
 }
 
-/** offersDiscovery says whether the server offers discovery (with TMDB or
- * Seerr): /me says so; a server before 0.5 is asked. */
+/** offersDiscovery says whether the server offers discovery (with TMDB):
+ * /me says so; a server before 0.5 is asked. */
 export async function offersDiscovery(): Promise<boolean> {
   if (session.me?.offers) return session.me.offers.discovery;
   return overfin.discover('trending', 'movie', { limit: 1 }).then(() => true, () => false);
