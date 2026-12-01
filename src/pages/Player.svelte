@@ -888,7 +888,7 @@
   {#if reconnecting && !notice}
     <p class="reconnecting" role="status">{t('player.reconnecting')}</p>
   {/if}
-  <div class="captions top" bind:this={captionsTop} aria-live="off"></div>
+  <div class="captions at-top" bind:this={captionsTop} aria-live="off"></div>
   <div class="captions middle" bind:this={captionsMiddle} aria-live="off"></div>
   <div class="captions" class:raised={shown} bind:this={captions} aria-live="off"></div>
   {#if osd}
@@ -1166,7 +1166,7 @@
   .captions.raised { bottom: 9.5rem; }
   /* Cues placed elsewhere (a subtitle's {\an8}): at the top, below the
      controls when they show; in the middle. */
-  .captions.top { top: 4%; bottom: auto; }
+  .captions.at-top { top: 4%; bottom: auto; }
   .captions.middle { top: 50%; bottom: auto; transform: translateY(-50%); }
   .captions :global(span.left) { margin-left: 0; }
   .captions :global(span.right) { margin-right: 0; }
@@ -1174,7 +1174,7 @@
      app): the video and its subtitles alone, sized to the small window. */
   :global(html.pip) .player > :not(.video, .pictures, .captions) { display: none !important; }
   :global(html.pip) .captions { font-size: max(10px, 5vw); }
-  :global(html.pip) .captions:not(.top, .middle) { bottom: 4%; }
+  :global(html.pip) .captions:not(.at-top, .middle) { bottom: 4%; }
   .captions :global(span) {
     display: table; margin: 0 auto .15em; padding: .05em .4em; background: rgba(0, 0, 0, .65); border-radius: 4px;
     white-space: pre-line; text-shadow: 0 1px 2px #000;
