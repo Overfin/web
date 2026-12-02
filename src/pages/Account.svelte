@@ -1,6 +1,5 @@
 <!-- The account: how one signs in (with Overfin's own sign-in), downloading
-     one's data, bringing a history from the service this site replaces,
-     deleting the account. Changes need a fresh login, or the profile's
+     one's data, deleting the account. Changes need a fresh login, or the profile's
      PIN. -->
 <script lang="ts">
   import { explain, isError, overfin } from '../lib/client';
@@ -71,29 +70,6 @@
     try {
       const changed = await overfin.updateProfile(profile.id, change);
       if (session.me) session.me.activeProfile = changed;
-    } catch (err) {
-      message = explain(err);
-    }
-  }
-
-  // Bringing the history of a previous account into this profile, when the
-  // server offers it (once per account; never to kids profiles).
-  let bring = $state(false);
-  let bringing = $state(false);
-  let username = $state('');
-  let password = $state('');
-  overfin.historyCopy().then((h) => (bring = h.available), () => {});
-
-  async function copyHistory(event: SubmitEvent) {
-    event.preventDefault();
-    message = '';
-    try {
-      await overfin.copyHistory(username, password);
-      homeChanged();
-      password = '';
-      bring = false;
-      bringing = false;
-      await notice(t('account.brought'));
     } catch (err) {
       message = explain(err);
     }
@@ -260,30 +236,6 @@
       </div>
       <button onclick={clearHistory}>{t('account.clearHistory')}</button>
     </div>
-  {/if}
-  {#if bring}
-    <div class="panel setting">
-      <div>
-        <h2>{t('account.bringTitle')}</h2>
-        <p class="muted">{t('account.bringText')}</p>
-      </div>
-      <button onclick={() => { message = ''; bringing = true; }}>{t('account.bring')}</button>
-    </div>
-    <!-- The previous account's login, in a window. -->
-    {#if bringing}
-      <Modal title={t('account.bringTitle')} close={() => (bringing = false)}>
-        <form class="stack" onsubmit={copyHistory}>
-          <p class="muted">{t('account.bringText')}</p>
-          <input bind:value={username} name="username" autocomplete="username" required aria-label={t('setup.username')} placeholder={t('setup.username')} />
-          <input bind:value={password} name="password" type="password" autocomplete="current-password" required aria-label={t('setup.password')} placeholder={t('setup.password')} />
-          {#if message}<p class="error">{message}</p>{/if}
-          <div class="actions">
-            <button type="button" onclick={() => (bringing = false)}>{t('common.cancel')}</button>
-            <button class="primary" type="submit">{t('account.bring')}</button>
-          </div>
-        </form>
-      </Modal>
-    {/if}
   {/if}
   {#if profile?.owner}
     <div class="panel setting danger-zone">

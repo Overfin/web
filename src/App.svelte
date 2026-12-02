@@ -44,7 +44,7 @@
 
   type Phase =
     | { kind: 'loading' }
-    | { kind: 'setup'; claim?: 'copy'; languages: { tag: string; name: string }[]; language: string }
+    | { kind: 'setup'; languages: { tag: string; name: string }[]; language: string }
     | { kind: 'blocked'; title: string; message: string }
     | { kind: 'tastes' }
     | { kind: 'ready' };
@@ -58,7 +58,7 @@
     } catch (err) {
       if (isError(err, 'account-setup-required')) {
         if (err.problem.language) i18n.follow(err.problem.language);
-        phase = { kind: 'setup', claim: err.problem.claim, languages: err.problem.languages ?? [], language: err.problem.language ?? '' };
+        phase = { kind: 'setup', languages: err.problem.languages ?? [], language: err.problem.language ?? '' };
       } else if (isError(err, 'account-not-allowed') || isError(err, 'account-expired')) phase = { kind: 'blocked', title: t('access.none'), message: explain(err) };
       else if (isError(err, 'invitation-required')) phase = { kind: 'blocked', title: t('access.invitation'), message: explain(err) };
       else phase = { kind: 'blocked', title: '', message: explain(err) };
@@ -177,7 +177,7 @@
   </header>
   <main><Skeleton {...loadingShape(route.parts[0])} /></main>
 {:else if phase.kind === 'setup'}
-  <main><Setup claim={phase.claim} languages={phase.languages} language={phase.language} done={start} /></main>
+  <main><Setup languages={phase.languages} language={phase.language} done={start} /></main>
 {:else if phase.kind === 'tastes'}
   <main>
     <div class="center">
