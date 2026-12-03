@@ -55,7 +55,7 @@ export function screenWidth(): number {
 /** big is a place's width beyond 1536 px, where the whole page grows with
  * the window (app.css, html's font-size): its rem in vw. A media query in
  * sizes counts rem at 16 px, whatever the page's. */
-const big = (rem: number) => `(min-width: 96rem) ${(rem * 100 / 96).toFixed(2)}vw`;
+const big = (rem: number) => `(min-width: 96rem) ${(rem * 100 / 96).toFixed(4)}vw`;
 
 /** sizes are how wide each place draws its image, for srcset: the
  * stylesheet's widths (app.css), so the browser takes the size it needs. */
