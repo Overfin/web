@@ -10,7 +10,7 @@ const jellyfin = { url: '/api/v1/images/item_0123_primary_0_abc' };
 
 describe('images', () => {
   it('lists every width Overfin makes of a TMDB image, its kind from its address', () => {
-    expect(srcset(poster, 'backdrop')).toBe([200, 400, 800, 1200, 2000].map((w) => `${poster.url}?width=${w} ${w}w`).join(', '));
+    expect(srcset(poster, 'backdrop')).toBe([200, 400, 600, 800, 1200, 2000].map((w) => `${poster.url}?width=${w} ${w}w`).join(', '));
     expect(srcset(still, 'poster')).toContain('?width=1280 1280w');
     expect(srcset(still, 'poster')).not.toContain('1920');
   });

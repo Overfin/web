@@ -8,7 +8,7 @@ import type { ImageRef } from './sdk/overfin.js';
 
 /** The widths Overfin makes of each kind, as the server's ladders. */
 const widths = {
-  poster: [200, 400, 800, 1200, 2000],
+  poster: [200, 400, 600, 800, 1200, 2000],
   backdrop: [320, 640, 1280, 1920, 3840],
   logo: [250, 500, 1000, 2000],
   still: [320, 640, 1280],
