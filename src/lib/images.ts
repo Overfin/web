@@ -2,7 +2,7 @@
 // (TMDB's, and what admins upload) at a few widths per kind of image, from
 // one original; the site lists them (srcset) and the browser takes the one
 // that fits where the image is drawn, on its screen: a phone gets small
-// ones, a 4K TV large ones. Other images (Jellyfin's) come at one size.
+// ones, a 4K TV large ones. Other images (an episode's frame) come at one size.
 import { overfin } from './client';
 import type { ImageRef } from './sdk/overfin.js';
 
@@ -18,7 +18,7 @@ const widths = {
 export type Kind = keyof typeof widths;
 
 /** The kind of image a TMDB one is, from its address; for an upload, the
- * one the caller says. Null for images Overfin doesn't size (Jellyfin's). */
+ * one the caller says. Null for images Overfin doesn't size (frames). */
 function kindOf(ref: ImageRef, kind: Kind): Kind | null {
   const m = ref.url.match(/\/images\/(tmdbart_([a-z]+)_|titleup_)/);
   if (!m) return null;
