@@ -7,7 +7,7 @@
   import { brand } from './lib/brand.svelte';
   import { explain, isError, overfin } from './lib/client';
   import { i18n, t } from './lib/i18n.svelte';
-  import { go, router, takeScroll } from './lib/router.svelte';
+  import { go, replace, router, takeScroll } from './lib/router.svelte';
   import { loadCategories, loadLibraries, offersDiscovery, offersWishes, picked, session, setPicked } from './lib/session.svelte';
   import { forgetTabState } from './lib/tabstate';
   import { applyTheme, rememberTheme } from './lib/theme';
@@ -49,6 +49,12 @@
     | { kind: 'tastes' }
     | { kind: 'ready' };
   let phase = $state<Phase>({ kind: 'loading' });
+  // How many profiles the account had when the site started.
+  let profileCount = 0;
+
+  // choosing: a profile still has to be chosen in this tab ("Who's
+  // watching?"): none active, or several and none picked here.
+  const choosing = () => !session.me?.activeProfile || (profileCount > 1 && !picked());
 
   async function start() {
     phase = { kind: 'loading' };
@@ -74,9 +80,10 @@
     [session.discovery] = await Promise.all([offersDiscovery(), loadCategories()]);
     session.wishes = offersWishes();
     session.kidsNeedLimits = profiles.some((p) => p.ageNeeded) && !!session.me.activeProfile?.owner;
+    profileCount = profiles.length;
     // "Who's watching?" once per tab, when there's a choice.
     const where = router.route.parts[0];
-    if ((!session.me.activeProfile || (profiles.length > 1 && !picked())) && where !== 'play' && where !== 'profiles') {
+    if (choosing() && where !== 'play' && where !== 'profiles') {
       go('/profiles');
     }
     // Once, on the owner profile: what the account likes, when the server
@@ -109,6 +116,14 @@
     };
     document.addEventListener('visibilitychange', check);
     return () => document.removeEventListener('visibilitychange', check);
+  });
+
+  // Until a profile is chosen in this tab, no other page is shown: Back
+  // from "Who's watching?" (or an address typed) comes back to it, rather
+  // than show the profile another tab chose (its PIN not asked here).
+  $effect(() => {
+    const where = router.route.parts[0];
+    if (phase.kind === 'ready' && where !== 'play' && where !== 'profiles' && choosing()) replace('/profiles');
   });
 
   const route = $derived(router.route);

@@ -6,7 +6,7 @@
   import { askPin } from '../lib/dialog.svelte';
   import { t } from '../lib/i18n.svelte';
   import { go } from '../lib/router.svelte';
-  import { mayAddProfile, refresh, session, setPicked } from '../lib/session.svelte';
+  import { mayAddProfile, picked, refresh, session, setPicked } from '../lib/session.svelte';
   import { forgetTabState } from '../lib/tabstate';
   import Modal from '../components/Modal.svelte';
   import NewProfile from '../components/NewProfile.svelte';
@@ -85,8 +85,9 @@
       {/if}
     </div>
     {#if message}<p class="center error">{message}</p>{/if}
-    <!-- Managing needs a profile: shown once one is active. -->
-    {#if session.me?.activeProfile}
+    <!-- Managing needs a profile: shown once one is active and, with
+         several, chosen in this tab (not one another tab chose). -->
+    {#if session.me?.activeProfile && (list.length <= 1 || picked())}
       <p class="center">
         <a class="button" href="/manage">{session.me.activeProfile.owner ? t('profiles.manage') : t('profiles.mine')}</a>
       </p>

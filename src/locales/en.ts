@@ -415,6 +415,7 @@ export default {
   'error.retryAfter': '{message} (try again in {seconds} s)',
   'error.pin-incorrect': 'Wrong PIN.',
   'error.pin-required': 'This profile is protected by a PIN.',
+  'error.profile-needs-pin': 'A kids profile can only switch to a profile protected by a PIN.',
   'error.pin-locked': 'Too many wrong PINs. Ask the account owner.',
   'error.pin-lockedFor': 'Too many wrong PINs. Try again in {minutes} min.',
   'error.rate-limited': 'Too many attempts; wait a moment.',
