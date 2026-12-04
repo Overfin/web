@@ -19,6 +19,9 @@
   import Skeleton from '../components/Skeleton.svelte';
 
   const me = $derived(session.me?.activeProfile);
+  // A demo server: what would change it for its other visitors shows
+  // greyed out.
+  const demo = $derived(!!session.me?.demo);
   const pinPattern = '[0-9]{4,8}';
 
   // A profile's form, in its window, set up as it opens.
@@ -164,7 +167,7 @@
     <div class="page-head">
       <h1>{me.owner ? t('manage.titleOwner') : t('manage.titleSelf')}</h1>
       {#if loaded && mayAddProfile(loaded.profiles.length)}
-        <button type="button" class="primary" onclick={() => (adding = true)}>{t('profiles.add')}</button>
+        <button type="button" class="primary" disabled={demo} onclick={() => (adding = true)}>{t('profiles.add')}</button>
       {/if}
     </div>
     {#if error}
@@ -194,7 +197,7 @@
               <div class="row-actions">
                 <button type="button" onclick={() => edit(p)}>{t('manage.edit')}</button>
                 {#if me.owner && !p.owner}
-                  <button type="button" class="danger" onclick={() => remove(p)}>{t('manage.deleteProfile')}</button>
+                  <button type="button" class="danger" disabled={demo} onclick={() => remove(p)}>{t('manage.deleteProfile')}</button>
                 {/if}
               </div>
             </li>
@@ -240,7 +243,7 @@
                 </div>
               </div>
               {#if !s.current}
-                <button onclick={async () => {
+                <button disabled={demo} onclick={async () => {
                   if (await confirmed(() => overfin.endSession(s.id), (m) => (devicesMessage = m))) load();
                 }}>{t('manage.signOut')}</button>
               {/if}
@@ -252,7 +255,7 @@
             <button type="button" onclick={() => (allDevices = true)}>{tn('manage.moreDevices', sessions.length - fewDevices)}</button>
           {/if}
           {#if me.owner && sessions.length > 1}
-            <button onclick={async () => {
+            <button disabled={demo} onclick={async () => {
               if (await confirmed(() => overfin.endOtherSessions(), (m) => (devicesMessage = m))) load();
             }}>{t('manage.signOutOthers')}</button>
           {/if}
@@ -270,7 +273,7 @@
         {#if me.owner}
           <label class="field">
             <span>{t('manage.name')}</span>
-            <input bind:value={f.name} maxlength="32" required />
+            <input bind:value={f.name} maxlength="32" required disabled={demo} />
           </label>
         {/if}
         <!-- "Contenu pour enfants": a profile's own preference (not a kids
@@ -284,7 +287,7 @@
         <!-- Limits: kids (with an age) or standard, the categories,
              libraries and hidden tags. -->
         {#if me.owner && !p.owner}
-          <div class="field">
+          <fieldset class="field plain" disabled={demo}>
             <h3>{t('manage.limits')}</h3>
             <div class="toolbar">
               <label class="check"><input type="checkbox" bind:checked={f.kids} /> {t('manage.kidsProfile')}</label>
@@ -297,7 +300,7 @@
               <label class="check"><input type="checkbox" bind:checked={f.wishing} /> {t('manage.wishing')}</label>
               <p class="muted small">{t('manage.wishingHint')}</p>
             {/if}
-          </div>
+          </fieldset>
         {/if}
         {#if f.message}<p class="error">{f.message}</p>{/if}
         <div class="actions">
@@ -310,13 +313,13 @@
         <div class="field pin-part">
           <h3>{t('manage.pin')}</h3>
           <div class="inline">
-            <input bind:value={f.pin} inputmode="numeric" pattern={pinPattern} maxlength="8"
+            <input bind:value={f.pin} inputmode="numeric" pattern={pinPattern} maxlength="8" disabled={demo}
               placeholder={t('manage.pinHint')} aria-label={t('manage.newPin')} />
-            <button type="button" onclick={() => pinAction((ownerPin) => overfin.setPin(p.id, f.pin, ownerPin))}>
+            <button type="button" disabled={demo} onclick={() => pinAction((ownerPin) => overfin.setPin(p.id, f.pin, ownerPin))}>
               {p.hasPin ? t('manage.changePin') : t('manage.setPin')}
             </button>
             {#if p.hasPin}
-              <button type="button" onclick={() => pinAction(() => overfin.removePin(p.id))}>{t('manage.removePin')}</button>
+              <button type="button" disabled={demo} onclick={() => pinAction(() => overfin.removePin(p.id))}>{t('manage.removePin')}</button>
             {/if}
           </div>
         </div>
@@ -332,3 +335,7 @@
     </Modal>
   {/if}
 {/if}
+
+<style>
+  .plain { border: none; padding: 0; margin: 0; min-width: 0; }
+</style>

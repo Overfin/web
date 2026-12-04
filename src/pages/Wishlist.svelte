@@ -10,6 +10,7 @@
   import { date, t } from '../lib/i18n.svelte';
   import { loaded } from '../lib/loaded';
   import { titlePathOf } from '../lib/paths';
+  import { session } from '../lib/session.svelte';
   import { wishes } from '../lib/wishlist.svelte';
   import PageError from '../components/PageError.svelte';
   import Skeleton from '../components/Skeleton.svelte';
@@ -94,6 +95,7 @@
       </div>
     {/if}
     {#if !list.on}<p class="notice">{t('wish.off')}</p>{/if}
+    {#if session.me?.demo}<p class="notice">{t('wish.demo')}</p>{/if}
     <p class="muted">{t('wish.intro')}</p>
     {#if !list.items.length}
       <p class="muted">{t('wish.none')}</p>

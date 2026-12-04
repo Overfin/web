@@ -19,6 +19,7 @@ export default {
   'wish.intro': 'Titles you’d like to have here, the one you want most first. Everyone takes turns, so nobody waits for long.',
   'wish.none': 'Your wishlist is empty. Titles that aren’t here can be added from their page.',
   'wish.off': 'Wishing is switched off for this profile: its wishes are kept, and wait.',
+  'wish.demo': 'Wishing does nothing in demo mode.',
   'wish.add': 'Add to my wishlist',
   'wish.addSeason': 'Add season {number} to my wishlist',
   'wish.addSeries': 'Add its seasons to my wishlist',

@@ -106,7 +106,7 @@
         </button>
       {/each}
       {#if mayAddProfile(list.length)}
-        <button class="profile" onclick={startAdding}><div class="avatar">+</div>{t('profiles.add')}</button>
+        <button class="profile" disabled={session.me?.demo} onclick={startAdding}><div class="avatar">+</div>{t('profiles.add')}</button>
       {/if}
     </div>
     {#if message}<p class="center error">{message}</p>{/if}

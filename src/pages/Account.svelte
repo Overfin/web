@@ -18,7 +18,7 @@
   // server answers 404 otherwise, and the section stays hidden).
   // Locked: an admin keeps the account as it is (a demo's, say): its
   // password and deleting it show, greyed out.
-  let signin = $state<{ email: string; hasPassword: boolean; reset: boolean; rules: { minLength: number; digit: boolean; special: boolean }; locked: boolean } | null>(null);
+  let signin = $state<{ email: string; hasPassword: boolean; reset: boolean; rules: { minLength: number; digit: boolean; special: boolean }; } | null>(null);
   let editing = $state(false);
   let newPassword = $state('');
   overfin.signinInfo().then((s) => (signin = s), () => {});
@@ -148,7 +148,7 @@
         </p>
       </div>
       <div class="actions">
-        <button disabled={signin.locked} onclick={() => { message = ''; editing = true; }}>{t('account.changePassword')}</button>
+        <button disabled={session.me?.demo} onclick={() => { message = ''; editing = true; }}>{t('account.changePassword')}</button>
       </div>
     </div>
     <!-- A new password, in a window. -->
@@ -175,10 +175,10 @@
         <p class="muted">{t('account.languageText')}</p>
       </div>
       <div class="actions">
-        <select bind:value={language} aria-label={t('app.language')}>
+        <select bind:value={language} aria-label={t('app.language')} disabled={session.me?.demo}>
           {#each session.me?.languages ?? [] as l (l.tag)}<option value={l.tag}>{l.name}</option>{/each}
         </select>
-        <button class="primary" disabled={language === session.me?.language} onclick={saveLanguage}>{t('account.languageSave')}</button>
+        <button class="primary" disabled={session.me?.demo || language === session.me?.language} onclick={saveLanguage}>{t('account.languageSave')}</button>
       </div>
     </div>
   {/if}
@@ -245,7 +245,7 @@
         <h2>{t('account.deleteTitle')}</h2>
         <p class="muted">{t('account.deleteText')}</p>
       </div>
-      <button class="danger" disabled={signin?.locked} onclick={remove}>{t('account.delete')}</button>
+      <button class="danger" disabled={session.me?.demo} onclick={remove}>{t('account.delete')}</button>
     </div>
   {/if}
   {#if message}<p class="error">{message}</p>{/if}

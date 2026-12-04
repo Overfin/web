@@ -20,6 +20,7 @@ const fr: Record<keyof typeof en, string> = {
   'wish.intro': 'Les titres que vous aimeriez trouver ici, le plus voulu en premier. Chacun son tour, pour que personne n’attende longtemps.',
   'wish.none': 'Vous n’avez aucun souhait. Les titres absents s’ajoutent depuis leur page.',
   'wish.off': 'Les souhaits sont désactivés pour ce profil : les siens sont gardés et attendent.',
+  'wish.demo': 'En mode démo, souhaiter ne fait rien.',
   'wish.add': 'Ajouter à mes souhaits',
   'wish.addSeason': 'Ajouter la saison {number} à mes souhaits',
   'wish.addSeries': 'Ajouter ses saisons à mes souhaits',
