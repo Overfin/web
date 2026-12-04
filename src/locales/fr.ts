@@ -416,7 +416,6 @@ const fr: Record<keyof typeof en, string> = {
   'error.retryAfter': '{message} (réessayez dans {seconds} s)',
   'error.pin-incorrect': 'Code incorrect.',
   'error.pin-required': 'Ce profil est protégé par un code.',
-  'error.profile-needs-pin': 'Un profil enfant ne peut passer qu’à un profil protégé par un code.',
   'error.pin-locked': 'Trop de codes incorrects. Demandez au titulaire du compte.',
   'error.pin-lockedFor': 'Trop de codes incorrects. Réessayez dans {minutes} min.',
   'error.rate-limited': 'Trop de tentatives ; patientez un instant.',

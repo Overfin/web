@@ -1,5 +1,6 @@
 <!-- "Who's watching?": choosing a profile (with its PIN, if it has one),
-     and, for the owner, adding one. -->
+     and, for the owner, adding one. From a kids profile to a standard one,
+     the account's login comes first; back from it, the switch goes on. -->
 <script lang="ts">
   import type { Profile } from '../lib/sdk/overfin.js';
   import { explain, isError, overfin } from '../lib/client';
@@ -19,9 +20,16 @@
     return overfin.profiles();
   });
 
+  // The profile a switch waits for the account's login to reach: kept in
+  // the tab while the browser goes through the login and back.
+  const switchKey = 'overfin-web-switch-to';
+
   async function choose(p: Profile, pin?: string) {
     message = '';
-    if (p.hasPin && pin === undefined) {
+    // Leaving a kids profile for a standard one asks the account's login
+    // first; the PIN, if any, after it.
+    const leavingKids = session.me?.activeProfile?.kind === 'kids' && p.kind !== 'kids';
+    if (p.hasPin && pin === undefined && !leavingKids) {
       const entered = await askPin(t('profiles.pinFor', { name: p.name }));
       if (entered === null) return;
       pin = entered;
@@ -41,14 +49,31 @@
       }
       go('/');
     } catch (err) {
-      // A PIN set since the list was read: ask it, once; the list is read
-      // again too.
+      if (isError(err, 'step-up-required') && err.problem.stepUpUrl) {
+        sessionStorage.setItem(switchKey, p.id);
+        overfin.stepUp(err, '/profiles');
+        return;
+      }
+      // The PIN, once: after the account's login, or one set since the
+      // list was read (the list is read again too).
       if (isError(err, 'pin-required') && pin === undefined) {
         reload++;
-        return choose({ ...p, hasPin: true });
+        const entered = await askPin(t('profiles.pinFor', { name: p.name }));
+        if (entered !== null) return choose(p, entered);
+        return;
       }
       message = explain(err);
     }
+  }
+
+  // Back from the account's login: the switch it was for goes on.
+  const waiting = sessionStorage.getItem(switchKey);
+  if (waiting) {
+    sessionStorage.removeItem(switchKey);
+    overfin.profiles().then((list) => {
+      const p = list.find((x) => x.id === waiting);
+      if (p) choose(p);
+    }, () => {});
   }
 
   // Adding a profile, for the owner.
