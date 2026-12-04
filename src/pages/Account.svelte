@@ -16,7 +16,9 @@
 
   // How the account holder signs in, with Overfin's own sign-in only (the
   // server answers 404 otherwise, and the section stays hidden).
-  let signin = $state<{ email: string; hasPassword: boolean; reset: boolean; rules: { minLength: number; digit: boolean; special: boolean } } | null>(null);
+  // Locked: an admin keeps the account as it is (a demo's, say): its
+  // password and deleting it show, greyed out.
+  let signin = $state<{ email: string; hasPassword: boolean; reset: boolean; rules: { minLength: number; digit: boolean; special: boolean }; locked: boolean } | null>(null);
   let editing = $state(false);
   let newPassword = $state('');
   overfin.signinInfo().then((s) => (signin = s), () => {});
@@ -146,7 +148,7 @@
         </p>
       </div>
       <div class="actions">
-        <button onclick={() => { message = ''; editing = true; }}>{t('account.changePassword')}</button>
+        <button disabled={signin.locked} onclick={() => { message = ''; editing = true; }}>{t('account.changePassword')}</button>
       </div>
     </div>
     <!-- A new password, in a window. -->
@@ -243,7 +245,7 @@
         <h2>{t('account.deleteTitle')}</h2>
         <p class="muted">{t('account.deleteText')}</p>
       </div>
-      <button class="danger" onclick={remove}>{t('account.delete')}</button>
+      <button class="danger" disabled={signin?.locked} onclick={remove}>{t('account.delete')}</button>
     </div>
   {/if}
   {#if message}<p class="error">{message}</p>{/if}
