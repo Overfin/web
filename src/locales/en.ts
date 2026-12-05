@@ -302,6 +302,10 @@ export default {
   'access.allLibraries': 'Every library',
   'access.hiddenTags': 'Hidden tags',
   'access.noTags': 'The library has no tags.',
+  'access.findTag': 'Find a tag to hide',
+  'access.unhideTag': 'Stop hiding {tag}',
+  'access.moreTags': '{n} more: keep typing to narrow down.',
+  'access.noTagMatch': 'No tag matches.',
 
   'ages.upTo': 'Up to',
   'ages.years': '{age} years old',

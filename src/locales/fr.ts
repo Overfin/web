@@ -303,6 +303,10 @@ const fr: Record<keyof typeof en, string> = {
   'access.allLibraries': 'Toutes les bibliothèques',
   'access.hiddenTags': 'Étiquettes masquées',
   'access.noTags': 'La bibliothèque n’a aucune étiquette.',
+  'access.findTag': 'Chercher une étiquette à masquer',
+  'access.unhideTag': 'Ne plus masquer {tag}',
+  'access.moreTags': '{n} de plus : continuez à taper pour affiner.',
+  'access.noTagMatch': 'Aucune étiquette ne correspond.',
 
   'ages.upTo': 'Jusqu’à',
   'ages.years': '{age} ans',
