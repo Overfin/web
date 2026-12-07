@@ -14,7 +14,7 @@
   import { sized, sizes, srcset } from '../lib/images';
   import { onDestroy, onMount, untrack } from 'svelte';
   import type { Player, Playback, Segment, Title, TitleSummary } from '../lib/sdk/overfin.js';
-  import { channelsName as copyChannels, codecName, fallbacks, nativeVideo, rangeName as copyRange } from '../lib/sdk/overfin.js';
+  import { channelsName as copyChannels, codecName, nativeVideo, rangeName as copyRange } from '../lib/sdk/overfin.js';
   import { explain, hls, overfin } from '../lib/client';
   import { ageText, clock, duration } from '../lib/format';
   import { gapEnd, rangesOf } from '../lib/gap';
@@ -664,14 +664,6 @@
     const why = t(`player.why.${d.reason}` as Key);
     return d.fallback ? `${why} (${t(`player.failed.${d.fallback}` as Key)})` : why;
   });
-  // Plays the copy's fixes this device remembers, for the settings' reset.
-  let remembered = $state(0);
-  function forgetFixes() {
-    fallbacks.reset();
-    remembered = 0;
-    menu = '';
-    sign(t('player.fixesForgotten'));
-  }
   function chooseVersion(versionId: string) {
     menu = '';
     if (versionId === playback?.versionId) return;
@@ -753,7 +745,6 @@
           audio = pb.audioTrack ?? '';
           // Once the player is there, it says (null: none chosen).
           subtitles = player ? (player.subtitleTrack ?? '') : (pb.subtitleTrack ?? '');
-          remembered = fallbacks.count();
         },
         onTakenOver(device) {
           notice = { text: t('player.takenOver', { device: device || t('player.anotherDevice') }), takenOver: true };
@@ -1073,10 +1064,6 @@
             {/each}
             <h3>{t('player.info')}</h3>
             <button class="choice" class:chosen={showInfo} onclick={() => { showInfo = !showInfo; menu = ''; }}>{t('player.showInfo')}</button>
-            {#if remembered}
-              <!-- Fixes the device remembers (a play that failed stepped down): forgotten here. -->
-              <button class="choice" onclick={forgetFixes}>{t('player.forgetFixes', { n: remembered })}</button>
-            {/if}
           </div>
         {/if}
       </div>

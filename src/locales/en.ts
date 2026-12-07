@@ -371,8 +371,6 @@ export default {
   'player.failed.media-error': 'playback error',
   'player.failed.stalled': 'it didn’t start',
   'player.failed.audio-track': 'the audio track couldn’t be chosen',
-  'player.forgetFixes': 'Forget this device’s playback fixes ({n})',
-  'player.fixesForgotten': 'Fixes forgotten',
   'player.pip': 'Picture in picture',
   'player.position': 'Position',
   'player.skip.intro': 'Skip intro',

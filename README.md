@@ -44,8 +44,7 @@ TypeScript, on Overfin's
 - **Player**: the SDK chooses the version, its audio and how it plays (the
   file as it is, repackaged, the sound or the picture converted) from what
   the browser plays and the screen shows, and steps down by itself when a
-  play fails or plays silent (remembered on the device, forgotten from the
-  player's settings); versions, audio and subtitle choice, quality, playback
+  play fails or plays silent (for that play only); versions, audio and subtitle choice, quality, playback
   info (what the version holds, how it plays and why),
   previews while seeking, "Skip intro", the next episode, progress, resume,
   taking playback back from another device, and the same keys whatever has

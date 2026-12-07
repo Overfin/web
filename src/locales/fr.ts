@@ -372,8 +372,6 @@ const fr: Record<keyof typeof en, string> = {
   'player.failed.media-error': 'erreur de lecture',
   'player.failed.stalled': 'la lecture n’a pas démarré',
   'player.failed.audio-track': 'la piste audio n’a pas pu être choisie',
-  'player.forgetFixes': 'Oublier les corrections de lecture de cet appareil ({n})',
-  'player.fixesForgotten': 'Corrections oubliées',
   'player.pip': 'Image dans l’image',
   'player.position': 'Position',
   'player.skip.intro': 'Passer le générique',
