@@ -1,20 +1,37 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import type { Plugin } from 'vite';
-import { oldSuffix, olderCSS } from './src/lib/older-css.ts';
+import { createHash } from 'node:crypto';
+import { olderCSS } from './src/lib/older-css.ts';
 
 // Beside each stylesheet, its copy for engines without :where()
-// (src/lib/older-css.ts).
+// (src/lib/older-css.ts), named by its own content: assets are cached for
+// good, and the copy changes when only the conversion does. index.html's
+// link to the stylesheet names its copy (data-old) for olderStyles.
 function olderStylesheets(): Plugin {
   return {
     name: 'overfin-older-css',
     apply: 'build',
+    enforce: 'post',
     generateBundle(_, bundle) {
-      const sheets = Object.values(bundle).filter((a) => a.type === 'asset' && a.fileName.endsWith('.css') && !a.fileName.endsWith(oldSuffix));
-      for (const a of sheets) {
-        if (a.type !== 'asset') continue;
-        this.emitFile({ type: 'asset', fileName: a.fileName.slice(0, -'.css'.length) + oldSuffix, source: olderCSS(String(a.source)) });
+      const copies: Record<string, string> = {};
+      for (const a of Object.values(bundle)) {
+        if (a.type !== 'asset' || !a.fileName.endsWith('.css')) continue;
+        const source = olderCSS(String(a.source));
+        const hash = createHash('sha256').update(source).digest('base64url').slice(0, 8);
+        const fileName = `${a.fileName.slice(0, -'.css'.length)}.old-${hash}.css`;
+        this.emitFile({ type: 'asset', fileName, source });
+        copies[a.fileName] = fileName;
       }
+      const html = bundle['index.html'];
+      if (!html || html.type !== 'asset') throw new Error('overfin-older-css: no index.html to name the copies in');
+      let text = String(html.source);
+      for (const [sheet, copy] of Object.entries(copies)) {
+        const link = `href="/${sheet}"`;
+        if (!text.includes(link)) throw new Error(`overfin-older-css: index.html has no link to ${sheet}`);
+        text = text.replace(link, `${link} data-old="/${copy}"`);
+      }
+      html.source = text;
     },
   };
 }

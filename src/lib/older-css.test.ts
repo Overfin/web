@@ -42,23 +42,24 @@ describe('loading it', () => {
     g.CSS = own.CSS;
     g.document = own.document;
   });
-  // A page with the site's stylesheet and the server's theme.
+  // A page with the site's stylesheet, which names its copy, and the server's theme.
   const page = (where: boolean) => {
-    const links = ['/assets/index-ab.css', '/api/v1/theme.css'].map((href) => {
-      const attrs: Record<string, string> = { href };
-      return { getAttribute: (n: string) => attrs[n] ?? null, setAttribute: (n: string, v: string) => (attrs[n] = v) };
-    });
+    const sheets: Record<string, string>[] = [{ href: '/assets/index-ab.css', 'data-old': '/assets/index-ab.old-Xy12.css' }, { href: '/api/v1/theme.css' }];
+    const links = sheets.map((attrs) => ({
+      getAttribute: (n: string) => attrs[n] ?? null,
+      setAttribute: (n: string, v: string) => (attrs[n] = v),
+    }));
     g.CSS = { supports: (s: string) => where && s === 'selector(:where(a))' };
-    g.document = { querySelectorAll: (sel: string) => (sel.includes('/assets/') ? links.slice(0, 1) : links) };
+    g.document = { querySelectorAll: (sel: string) => (sel.includes('[data-old]') ? links.filter((l) => l.getAttribute('data-old')) : links) };
     return () => links.map((l) => l.getAttribute('href'));
   };
 
   it("puts the copy in the stylesheet's place where :where() is unknown", () => {
     const hrefs = page(false);
     olderStyles();
-    expect(hrefs()).toEqual(['/assets/index-ab.old.css', '/api/v1/theme.css']);
+    expect(hrefs()).toEqual(['/assets/index-ab.old-Xy12.css', '/api/v1/theme.css']);
     olderStyles();
-    expect(hrefs()).toEqual(['/assets/index-ab.old.css', '/api/v1/theme.css']);
+    expect(hrefs()).toEqual(['/assets/index-ab.old-Xy12.css', '/api/v1/theme.css']);
   });
 
   it('changes nothing where it is known', () => {
