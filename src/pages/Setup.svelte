@@ -1,12 +1,15 @@
-<!-- Setting the account up: named after its owner's profile, with a PIN
-     if they want one. With several languages offered, the account's is
-     chosen here too; the page shows itself in it at once. -->
+<!-- Setting the account up: a fresh one, named after its owner's profile
+     with a PIN if they want one, or, when the server offers it, bringing one
+     from the service this site replaces. People may never have heard of the
+     software underneath, so the wording is about their previous account.
+     With several languages offered, the account's is chosen here too; the
+     page shows itself in it at once. -->
 <script lang="ts">
-  import { explain, overfin } from '../lib/client';
+  import { explain, OverfinError, overfin } from '../lib/client';
   import { i18n, t } from '../lib/i18n.svelte';
 
-  let { languages, language, done }: {
-    languages: { tag: string; name: string }[]; language: string; done: () => void;
+  let { claim, languages, language, done }: {
+    claim?: 'copy'; languages: { tag: string; name: string }[]; language: string; done: () => void;
   } = $props();
 
   // svelte-ignore state_referenced_locally
@@ -19,6 +22,8 @@
   }
 
   let message = $state('');
+  let username = $state('');
+  let password = $state('');
   // The owner profile's name, and its PIN if they want one.
   let profileName = $state('');
   let pin = $state('');
@@ -40,6 +45,18 @@
       await finish(me.language);
     } catch (err) {
       message = explain(err);
+    }
+  }
+
+  async function bring(event: SubmitEvent) {
+    event.preventDefault();
+    message = '';
+    try {
+      const me = await overfin.claimAccount(username, password);
+      password = '';
+      await finish(me.language);
+    } catch (err) {
+      message = err instanceof OverfinError && err.status === 404 ? t('setup.notOffered') : explain(err);
     }
   }
 </script>
@@ -65,6 +82,19 @@
       <button class="primary block" type="submit">{t('setup.create')}</button>
     </form>
   </div>
+  {#if claim}
+    <div class="divider"><span>{t('setup.or')}</span></div>
+    <div class="panel">
+      <h2>{t('setup.bringTitle')}</h2>
+      <p>{t('setup.bringIntro')}</p>
+      <p class="muted">{t('setup.copyNote')}</p>
+      <form class="stack" onsubmit={bring}>
+        <label>{t('setup.username')} <input bind:value={username} name="username" autocomplete="username" required /></label>
+        <label>{t('setup.password')} <input bind:value={password} name="password" type="password" autocomplete="current-password" required /></label>
+        <button class="block" type="submit">{t('setup.bring')}</button>
+      </form>
+    </div>
+  {/if}
   {#if message}<p class="error">{message}</p>{/if}
 </div>
 
