@@ -41,6 +41,37 @@ describe('the CSS for engines without :where()', () => {
       '.c{outline-color:var(--accent)}', '.o{outline-offset:0}', '.x{outline:none}', '.y:hover{outline:0}']) expect(olderCSS(css)).toBe(css);
   });
 
+  it("writes a flex box's gap as a margin after each item but the last, right in a row, below in a column", () => {
+    expect(olderCSS('.meta{display:flex;gap:.6rem;align-items:center}'))
+      .toBe('.meta{display:flex;align-items:center}.meta>:not(:last-child){margin-right:.6rem}');
+    expect(olderCSS('.a,.b{display:inline-flex;flex-direction:column;row-gap:1rem}'))
+      .toBe('.a,.b{display:inline-flex;flex-direction:column}.a>:not(:last-child),.b>:not(:last-child){margin-bottom:1rem}');
+    expect(olderCSS('.r{display:flex;flex-flow:row-reverse;gap:2px}')).toBe('.r{display:flex;flex-flow:row-reverse}.r>:not(:last-child){margin-left:2px}');
+    expect(olderCSS('.g{gap:calc(1rem + 2px) 3px;display:flex}')).toBe('.g{display:flex}.g>:not(:last-child){margin-right:3px}');
+  });
+
+  it('gives the items of a box that wraps the row gap below each', () => {
+    expect(olderCSS('.tags{display:flex;flex-wrap:wrap;gap:.5rem 1rem}'))
+      .toBe('.tags{display:flex;flex-wrap:wrap}.tags>:not(:last-child){margin-right:1rem}.tags>*{margin-bottom:.5rem}');
+  });
+
+  it("writes a gap alone the way its box lays out: the top level's, then its own at-rule's", () => {
+    const css = '.t{display:flex;gap:1rem}@media (max-width:600px){.t{gap:.5rem}.h{flex-direction:column;gap:2px}}.h{display:flex;gap:4px}';
+    expect(olderCSS(css)).toBe('.t{display:flex}.t>:not(:last-child){margin-right:1rem}'
+      + '@media (max-width:600px){.t{}.t>:not(:last-child){margin-right:.5rem}.h{flex-direction:column}.h>:not(:last-child){margin-bottom:2px}}'
+      + '.h{display:flex}.h>:not(:last-child){margin-right:4px}');
+  });
+
+  it("takes a box none of whose rules says how it lays out for a flex row (styled as another selector too)", () => {
+    expect(olderCSS('.notice.address{flex-wrap:nowrap;gap:.75rem 1rem}')).toBe('.notice.address{flex-wrap:nowrap}.notice.address>:not(:last-child){margin-right:1rem}');
+    expect(olderCSS('.menu .who{border:none;gap:.6rem}')).toBe('.menu .who{border:none}.menu .who>:not(:last-child){margin-right:.6rem}');
+  });
+
+  it("leaves a grid's gap, columns', and a list of boxes laid out otherwise", () => {
+    for (const css of ['.g{display:grid;gap:1rem}', 'header{grid-template-columns:auto 1fr;gap:0 .6rem}', '.c{columns:2;column-gap:1rem}',
+      '.m,.f{gap:1rem}.m{display:block}.f{display:flex}', '.b{display:block;gap:1rem}']) expect(olderCSS(css)).toBe(css);
+  });
+
   it('leaves the rest as it is', () => {
     const css = 'html:has(.slides) .x:after{background:none}.y:is(:lang(ar),:lang(he)){right:0}:where(.other){}';
     expect(olderCSS(css)).toBe(css);
