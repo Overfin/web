@@ -18,10 +18,15 @@ describe('the CSS for engines without :where()', () => {
 
   it('draws outlines as rings, which follow rounded corners there, the offset a ring of the page colour', () => {
     expect(olderCSS(':focus-visible{outline:3px solid var(--accent);outline-offset:2px}'))
-      .toBe(':focus-visible{outline:none;box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--accent)}');
+      .toBe(':focus-visible,html.tv :focus-visible{outline:none;box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--accent)!important}');
     expect(olderCSS('@media (hover:none){.card:focus-visible .poster{outline:3px solid var(--accent);transform:none}}'))
-      .toBe('@media (hover:none){.card:focus-visible .poster{outline:none;box-shadow:0 0 0 3px var(--accent);transform:none}}');
-    expect(olderCSS('.a{outline-offset:3px;outline:2px solid red}')).toBe('.a{outline:none;box-shadow:0 0 0 3px var(--bg),0 0 0 5px red}');
+      .toBe('@media (hover:none){.card:focus-visible .poster,html.tv .card:focus-visible .poster{outline:none;box-shadow:0 0 0 3px var(--accent)!important;transform:none}}');
+    expect(olderCSS('.a{outline-offset:3px;outline:2px solid red}')).toBe('.a,html.tv .a{outline:none;box-shadow:0 0 0 3px var(--bg),0 0 0 5px red!important}');
+  });
+
+  it("outweighs a TV's light look, which takes every shadow away", () => {
+    expect(olderCSS('html.tv .card:hover .poster{transform:none;outline:3px solid var(--accent)}.p:focus-visible .avatar,.q{outline:3px solid red}'))
+      .toBe('html.tv .card:hover .poster{transform:none;outline:none;box-shadow:0 0 0 3px var(--accent)!important}.p:focus-visible .avatar,.q,html.tv .p:focus-visible .avatar,html.tv .q{outline:none;box-shadow:0 0 0 3px red!important}');
   });
 
   it('leaves outlines it cannot draw so: unseen, inside, or in parts', () => {
