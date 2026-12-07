@@ -366,17 +366,18 @@ ul.plain li { padding: .25rem 0; }
 .cardbox:hover .remove, .cardbox .remove:focus-visible { opacity: 1; }
 @media (hover: none) { .cardbox .remove { opacity: 1; } }
 
-/* Loading: frames shimmer until their image is there, then it fades in. */
+/* Loading: frames shimmer until their image is there, then it fades in;
+   only while in view (lib/loaded.ts), and not a frame without a picture
+   (its name or initials stand in). A page's skeleton shimmers as a whole. */
 @keyframes shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
-.poster, .skeleton .line {
+.poster.loading, .skeleton .poster, .skeleton .line {
   background: linear-gradient(100deg, var(--panel) 30%, var(--panel-3) 50%, var(--panel) 70%) var(--panel);
   background-size: 200% 100%; animation: shimmer 1.6s linear infinite;
 }
-.poster.ready { animation: none; background: var(--panel); }
 .poster img, .hero img.backdrop { opacity: 0; transition: opacity .35s; }
 .poster img.loaded, .hero img.backdrop.loaded { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .poster, .skeleton .line { animation: none; }
+  .poster.loading, .skeleton .poster, .skeleton .line { animation: none; }
   .poster img, .hero img.backdrop { transition: none; }
 }
 .skeleton .line { height: .9rem; width: 40%; border-radius: 4px; margin: .6rem 0; }
