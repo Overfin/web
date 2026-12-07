@@ -30,6 +30,7 @@
   import { HelpTip } from '@overfin/ui';
   import PageError from '../components/PageError.svelte';
   import Skeleton from '../components/Skeleton.svelte';
+  import { startHere } from '../lib/spatial';
 
   let { id, params }: { id: string; params: URLSearchParams } = $props();
 
@@ -262,7 +263,7 @@
                  the next one, or the first. -->
             {#await overfin.upNext(title.id) then up}
               {@const ep = t('item.seasonEpisodeShort', { season: up.title.seasonNumber ?? '?', episode: up.title.episodeNumber ?? '?' })}
-              <button class="primary" onclick={() => play(up.title.id, up.positionMs)}>
+              <button class="primary" use:startHere onclick={() => play(up.title.id, up.positionMs)}>
                 <ButtonIcon name="play" />{up.positionMs ? t('item.resumeEpisode', { episode: ep, time: clock(up.positionMs) }) : t('item.playEpisode', { episode: ep })}
               </button>
             {:catch}
@@ -271,10 +272,10 @@
           {/if}
           {#if title.playable}
             {#if position}
-              <button class="primary" onclick={() => play(title.id, position)}><ButtonIcon name="play" />{t('item.resumeFrom', { time: clock(position) })}</button>
+              <button class="primary" use:startHere onclick={() => play(title.id, position)}><ButtonIcon name="play" />{t('item.resumeFrom', { time: clock(position) })}</button>
               <button onclick={() => play(title.id, 0)}><ButtonIcon name="restart" />{t('item.fromStart')}</button>
             {:else}
-              <button class="primary" onclick={() => play(title.id, 0)}><ButtonIcon name="play" />{t('item.play')}</button>
+              <button class="primary" use:startHere onclick={() => play(title.id, 0)}><ButtonIcon name="play" />{t('item.play')}</button>
             {/if}
           {/if}
           <!-- My list, watched, favorite: icons that fill in when on (no

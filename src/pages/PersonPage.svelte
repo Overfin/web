@@ -62,10 +62,11 @@
     </div>
   {/if}
   {#if elsewhere.length}
-    <!-- The heading itself opens and folds them; its triangle says which. -->
+    <!-- The heading itself opens and folds them; its arrow says which (an
+         SVG: a TV's font may lack a triangle character). -->
     <h2>
       <button class="fold" type="button" aria-expanded={showElsewhere} aria-controls="elsewhere" onclick={() => (showElsewhere = !showElsewhere)}>
-        {t('titles.notInLibrary')} ({elsewhere.length}) <span aria-hidden="true">{showElsewhere ? '▴' : '▾'}</span>
+        {t('titles.notInLibrary')} ({elsewhere.length}) <svg class:open={showElsewhere} viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
     </h2>
     <div class="grid" id="elsewhere" hidden={!showElsewhere}>
@@ -86,4 +87,7 @@
   .fold { font: inherit; color: inherit; background: none; border: none; box-shadow: none; padding: 0; min-height: 0; text-align: start; cursor: pointer; }
   .fold:hover, .fold:active { background: none; transform: none; }
   .fold:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .fold svg { width: .8em; height: .8em; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+  .fold svg.open { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .fold svg { transition: none; } }
 </style>

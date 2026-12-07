@@ -113,6 +113,18 @@ function firstItem(): HTMLElement | undefined {
   return inView.find((e) => !e.closest('header')) ?? inView[0];
 }
 
+/** startHere gives a TV's remote its place on a page that just opened (a
+ * title's Play or Resume, the menu bar's Home on the home page): the
+ * element takes the focus, unless something already has it. Elsewhere,
+ * nothing. A Svelte action, or called with the element. */
+export function startHere(node: HTMLElement | undefined) {
+  if (!onTV || !node) return;
+  requestAnimationFrame(() => {
+    const current = document.activeElement;
+    if ((!current || current === document.body) && node.isConnected) node.focus({ preventScroll: true });
+  });
+}
+
 const usable = (e: HTMLElement) => !e.closest('[inert]') && !e.closest('[data-arrows=skip]') && e.tabIndex >= 0 && getComputedStyle(e).visibility !== 'hidden';
 
 /** arrows handles an arrow key for the page: true when it moved the focus. */

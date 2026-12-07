@@ -15,8 +15,14 @@
   import Brand from './Brand.svelte';
   import { router } from '../lib/router.svelte';
   import { session, setPicked } from '../lib/session.svelte';
+  import { startHere } from '../lib/spatial';
 
   const here = $derived(router.route.parts);
+  // On a TV, the home page starts the remote on Home.
+  let homeLink: HTMLAnchorElement | undefined = $state();
+  $effect(() => {
+    if (here.length === 0) startHere(homeLink);
+  });
   const name = $derived(session.me?.activeProfile?.name ?? t('nav.chooseProfile'));
   // Where Libraries leads: read again as the address changes.
   const libraries = $derived((void router.route, librariesHref(session.libraries)));
@@ -144,7 +150,7 @@
   </button>
   <Brand />
   <nav id="sections" bind:this={sections} class:open={sectionsOpen} class:more-left={moreLeft} class:more-right={moreRight} onscroll={edges}>
-    <a href="/" data-text={t('nav.home')} class:active={here.length === 0} aria-current={here.length === 0 ? 'page' : undefined}>{t('nav.home')}</a>
+    <a href="/" bind:this={homeLink} data-text={t('nav.home')} class:active={here.length === 0} aria-current={here.length === 0 ? 'page' : undefined}>{t('nav.home')}</a>
     {#if session.discovery}
       <a href="/discover" data-text={t('nav.discover')} class:active={here[0] === 'discover'} aria-current={here[0] === 'discover' ? 'page' : undefined}>{t('nav.discover')}</a>
     {/if}
