@@ -135,7 +135,7 @@
   function loadingShape(where: string | undefined): { kind: 'home' | 'title' | 'grid' | 'rows'; heading?: boolean } {
     if (!where) return { kind: 'home' };
     if (where === 'title' || where === 'person' || where === 'collection') return { kind: 'title' };
-    if (where === 'library' || where === 'list' || where === 'favorites' || where === 'collections' || where === 'recommended') return { kind: 'grid', heading: true };
+    if (where === 'library' || where === 'list' || where === 'favorites' || where === 'history' || where === 'collections' || where === 'recommended') return { kind: 'grid', heading: true };
     return { kind: 'rows', heading: true };
   }
 
@@ -232,6 +232,8 @@
         <MyList />
       {:else if route.parts[0] === 'favorites'}
         <Favorites />
+      {:else if route.parts[0] === 'history' && route.parts.length === 1}
+        <TitleList source={{ history: true }} />
       {:else if route.parts[0] === 'discover' && route.parts.length === 1}
         <Discover />
       {:else if route.parts[0] === 'discover' && discoverListOf(route.parts.slice(1), route.params)}

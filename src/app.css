@@ -244,6 +244,8 @@ h2 { font-size: clamp(1.05rem, 1rem + .4vw, 1.3rem); margin: 2rem 0 .7rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--grid-min), 1fr)); gap: 1.2rem var(--gap); }
 .card { display: block; width: var(--card); flex: none; }
 .grid .card { width: auto; }
+/* Wide cards (stills), as many as fit at 1.6 times a poster's width. */
+.grid.wide { grid-template-columns: repeat(auto-fill, minmax(calc(var(--grid-min) * 1.6), 1fr)); }
 .poster { position: relative; aspect-ratio: 2 / 3; background: var(--panel); border-radius: var(--radius-s); overflow: hidden; box-shadow: var(--shadow-s); }
 /* A hairline around every picture, so dark ones still have an edge. */
 .poster::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--hairline); pointer-events: none; }

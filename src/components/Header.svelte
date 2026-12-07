@@ -185,6 +185,7 @@
       <div class="dropdown">
         <a href="/list">{t('nav.list')}</a>
         <a href="/favorites">{t('nav.favorites')}</a>
+        <a href="/history">{t('nav.history')}</a>
         {#if session.wishes}<a href="/wishlist">{t('nav.wishlist')}</a>{/if}
         <a href="/profiles">{t('nav.switchProfile')}</a>
         <a href="/manage">{t('nav.profiles')}</a>

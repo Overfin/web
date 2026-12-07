@@ -28,7 +28,7 @@
   const progress = $derived(position && item.durationMs ? Math.min(100, (100 * position) / item.durationMs) : 0);
   const sub = $derived.by(() => {
     if (item.kind === 'episode' && item.series) {
-      return `${item.series.name} · ${t('item.seasonEpisodeShort', { season: item.seasonNumber ?? '?', episode: item.episodeNumber ?? '?' })}`;
+      return [item.series.name, t('item.seasonEpisodeShort', { season: item.seasonNumber ?? '?', episode: item.episodeNumber ?? '?' }), note].filter(Boolean).join(' · ');
     }
     if (item.kind === 'season' && item.series) return item.series.name;
     return [item.year, note].filter(Boolean).join(' · ');
