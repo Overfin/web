@@ -33,7 +33,15 @@ function selectors(list: string): string[] {
 // between; any other outline stays as it is. A TV's light look takes every
 // shadow away (html.tv *, app.css): the ring is !important, and the rule
 // also holds for its selectors under html.tv, which outweigh that one.
+// A focus rule taking the outline away takes the ring away the same way.
 function ring(rule: string, selector: string, block: string): string {
+  const list = selectors(selector);
+  const withTV = (sels: string[]) => [...sels, ...sels.filter((sel) => !/^html\b/.test(sel)).map((sel) => `html.tv ${sel}`)].join(',');
+  // A focus that takes the outline away (a card's, whose poster is ringed
+  // instead) takes the ring away too, unless it draws a shadow of its own.
+  if (/(^|;)outline:(none|0)(?=;|$)/.test(block) && selector.includes(':focus') && !block.includes('box-shadow')) {
+    return `${withTV(list)}{${block};box-shadow:none!important}`;
+  }
   const outline = /(^|;)outline:(\d*\.?\d+)px solid ([^;]+)/.exec(block);
   if (!outline || /^(transparent|#0000|#00000000)$/.test(outline[3].trim())) return rule;
   const offset = /(^|;)outline-offset:(-?\d*\.?\d+)(px)?(?=;|$)/.exec(block);
@@ -46,9 +54,7 @@ function ring(rule: string, selector: string, block: string): string {
     .replace(/(^|;)outline:[^;]+/, `$1outline:none;box-shadow:${shadow}!important`)
     .replace(/;;+/g, ';')
     .replace(/^;|;$/g, '');
-  const list = selectors(selector);
-  const onTV = list.filter((sel) => !/^html\b/.test(sel)).map((sel) => `html.tv ${sel}`);
-  return `${[...list, ...onTV].join(',')}{${declarations}}`;
+  return `${withTV(list)}{${declarations}}`;
 }
 
 // olderCSS is css as an engine without :where() and :is() reads it. Rules

@@ -29,9 +29,16 @@ describe('the CSS for engines without :where()', () => {
       .toBe('html.tv .card:hover .poster{transform:none;outline:none;box-shadow:0 0 0 3px var(--accent)!important}.p:focus-visible .avatar,.q,html.tv .p:focus-visible .avatar,html.tv .q{outline:none;box-shadow:0 0 0 3px red!important}');
   });
 
+  it('takes the ring away where a focus takes the outline away (a card, its poster ringed instead), not where it draws its own shadow', () => {
+    expect(olderCSS('.card:focus-visible{outline:none}')).toBe('.card:focus-visible,html.tv .card:focus-visible{outline:none;box-shadow:none!important}');
+    const own = 'input:focus{box-shadow:0 0 0 3px red;outline:none}';
+    expect(olderCSS(own)).toBe(own);
+    expect(olderCSS('.x{outline:none}')).toBe('.x{outline:none}');
+  });
+
   it('leaves outlines it cannot draw so: unseen, inside, or in parts', () => {
     for (const css of ['.s{outline-offset:2px;outline:2px solid #0000}', '.n{outline:2px solid red;outline-offset:-2px}',
-      '.c{outline-color:var(--accent)}', '.o{outline-offset:0}', '.x{outline:none}']) expect(olderCSS(css)).toBe(css);
+      '.c{outline-color:var(--accent)}', '.o{outline-offset:0}', '.x{outline:none}', '.y:hover{outline:0}']) expect(olderCSS(css)).toBe(css);
   });
 
   it('leaves the rest as it is', () => {
