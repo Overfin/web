@@ -16,6 +16,19 @@ describe('the CSS for engines without :where()', () => {
     expect(olderCSS('.b:not(:is(:lang(ar),:lang(he))){left:0}')).toBe('.b:not(:lang(ar)):not(:lang(he)){left:0}');
   });
 
+  it('draws outlines as rings, which follow rounded corners there, the offset a ring of the page colour', () => {
+    expect(olderCSS(':focus-visible{outline:3px solid var(--accent);outline-offset:2px}'))
+      .toBe(':focus-visible{outline:none;box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--accent)}');
+    expect(olderCSS('@media (hover:none){.card:focus-visible .poster{outline:3px solid var(--accent);transform:none}}'))
+      .toBe('@media (hover:none){.card:focus-visible .poster{outline:none;box-shadow:0 0 0 3px var(--accent);transform:none}}');
+    expect(olderCSS('.a{outline-offset:3px;outline:2px solid red}')).toBe('.a{outline:none;box-shadow:0 0 0 3px var(--bg),0 0 0 5px red}');
+  });
+
+  it('leaves outlines it cannot draw so: unseen, inside, or in parts', () => {
+    for (const css of ['.s{outline-offset:2px;outline:2px solid #0000}', '.n{outline:2px solid red;outline-offset:-2px}',
+      '.c{outline-color:var(--accent)}', '.o{outline-offset:0}', '.x{outline:none}']) expect(olderCSS(css)).toBe(css);
+  });
+
   it('leaves the rest as it is', () => {
     const css = 'html:has(.slides) .x:after{background:none}.y:is(:lang(ar),:lang(he)){right:0}:where(.other){}';
     expect(olderCSS(css)).toBe(css);

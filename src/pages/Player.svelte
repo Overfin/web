@@ -23,6 +23,7 @@
   import { correct, playPath, titleIdOf } from '../lib/paths';
   import SeekBar from '../components/SeekBar.svelte';
   import { onTV } from '../lib/tv';
+  import { mediaKey } from '../lib/mediakeys';
 
   let { id }: { id: string } = $props();
   // The title's whole ID: an episode's address carries TMDB's ID of it
@@ -173,6 +174,13 @@
     return () => clearInterval(timer);
   });
 
+  // setPlaying plays or pauses, whichever is asked (a remote's Play, Pause).
+  function setPlaying(on: boolean) {
+    if (!video) return;
+    const playing = playOn !== null ? playOn : !video.paused;
+    if (playing !== on) togglePlay();
+  }
+
   function togglePlay() {
     if (!video) return;
     // While the stream changes, the video says paused: what's wanted is
@@ -304,6 +312,18 @@
   // them. Other keys go on as usual (Tab, Enter in a menu, Escape).
   function key(event: KeyboardEvent) {
     if (event.ctrlKey || event.metaKey || event.altKey || notice) return;
+    // A remote's media keys: Stop leaves the player, as Back does.
+    const media = mediaKey(event);
+    if (media) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (media === 'stop') return back();
+      if (media === 'play') setPlaying(true);
+      else if (media === 'pause') setPlaying(false);
+      else jump(media === 'rewind' ? -10 : 10);
+      wake();
+      return;
+    }
     if (onTV && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', ' ', 'Spacebar', 'Escape'].includes(event.key)) return tvKey(event);
     const long = event.shiftKey ? 60 : 10;
     switch (event.key) {

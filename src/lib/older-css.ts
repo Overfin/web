@@ -6,6 +6,9 @@
 // stylesheet (name.old.css) with :where(.svelte-hash) as .svelte-hash and
 // :not(:is(a, b)) as :not(a):not(b); olderStyles (older.ts) loads it in
 // the stylesheet's place on those engines. Others never see it.
+// Those engines also draw an outline square around rounded corners
+// (Chromium follows them from 94): there, an outline is a ring drawn with
+// box-shadow, which follows them, its offset a ring of the page's colour.
 
 // The copy's name beside a stylesheet's.
 export const oldSuffix = '.old.css';
@@ -28,10 +31,28 @@ function selectors(list: string): string[] {
   return out;
 }
 
+// rings draws a block's outline (width px, solid, a colour that shows) as
+// a box-shadow ring, its offset (0 or more) a ring of the page's colour
+// between; any other outline stays as it is.
+function rings(block: string): string {
+  const outline = /(^|[{;])outline:(\d*\.?\d+)px solid ([^;}]+)/.exec(block);
+  if (!outline || /^(transparent|#0000|#00000000)$/.test(outline[3].trim())) return block;
+  const offset = /(^|[{;])outline-offset:(-?\d*\.?\d+)(px)?(?=[;}])/.exec(block);
+  const gap = offset ? Number(offset[2]) : 0;
+  if (gap < 0) return block;
+  const width = Number(outline[2]);
+  const ring = gap > 0 ? `0 0 0 ${gap}px var(--bg),0 0 0 ${gap + width}px ${outline[3]}` : `0 0 0 ${width}px ${outline[3]}`;
+  return block
+    .replace(/(^|[{;])outline-offset:[^;}]+;?/, '$1')
+    .replace(/(^|[{;])outline:[^;}]+/, `$1outline:none;box-shadow:${ring}`)
+    .replace(/;}$/, '}');
+}
+
 // olderCSS is css as an engine without :where() and :is() reads it. Rules
 // with :is() in other places, and :has(), stay as they are (dropped there).
 export function olderCSS(css: string): string {
   return css
     .replace(/:where\((\.svelte-[a-z0-9]+)\)/g, '$1')
-    .replace(/:not\(:is\(((?:[^()]|\([^()]*\))*)\)\)/g, (_, list: string) => selectors(list).map((s) => `:not(${s})`).join(''));
+    .replace(/:not\(:is\(((?:[^()]|\([^()]*\))*)\)\)/g, (_, list: string) => selectors(list).map((s) => `:not(${s})`).join(''))
+    .replace(/\{[^{}]*\}/g, rings);
 }
