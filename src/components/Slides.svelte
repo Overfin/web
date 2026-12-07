@@ -196,12 +196,12 @@
           </div>
           <div class="actions">
             {#if item.availability === 'missing'}
-              <a class="button primary" href={titlePathOf(item)}><ButtonIcon name="info" />{t('home.moreInfo')}</a>
+              <a class="button primary" href={titlePathOf(item)}><ButtonIcon name="info">{t('home.moreInfo')}</ButtonIcon></a>
             {:else if item.playable}
               <!-- Where the profile left off as the server says it: a kept
                    slideshow's titles may be from before a playback. -->
               <button class="primary" onclick={() => play(item.id)}>
-                <ButtonIcon name="play" />{position ? t('home.resume') : t('item.play')}
+                <ButtonIcon name="play">{position ? t('home.resume') : t('item.play')}</ButtonIcon>
               </button>
               <a class="button toggle" href={titlePathOf(item)} aria-label={t('home.moreInfo')} title={t('home.moreInfo')}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.6v.1" /></svg>
@@ -210,14 +210,14 @@
             {:else if episodes[item.id]}
               {@const ep = episodes[item.id]!}
               <button class="primary" onclick={() => play(ep.id, ep.positionMs)}>
-                <ButtonIcon name="play" />{ep.positionMs ? t('home.resume') : t('item.play')}
+                <ButtonIcon name="play">{ep.positionMs ? t('home.resume') : t('item.play')}</ButtonIcon>
               </button>
               <a class="button toggle" href={titlePathOf(item)} aria-label={t('home.moreInfo')} title={t('home.moreInfo')}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.6v.1" /></svg>
               </a>
               {#if seen.has(i)}<Marks id={item.id} played={item.userState?.played} favorite={item.userState?.favorite} />{/if}
             {:else}
-              <a class="button primary" href={titlePathOf(item)}><ButtonIcon name="info" />{t('home.seeSeries')}</a>
+              <a class="button primary" href={titlePathOf(item)}><ButtonIcon name="info">{t('home.seeSeries')}</ButtonIcon></a>
             {/if}
           </div>
         </div>

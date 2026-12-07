@@ -264,7 +264,7 @@
             {#await overfin.upNext(title.id) then up}
               {@const ep = t('item.seasonEpisodeShort', { season: up.title.seasonNumber ?? '?', episode: up.title.episodeNumber ?? '?' })}
               <button class="primary" use:startHere onclick={() => play(up.title.id, up.positionMs)}>
-                <ButtonIcon name="play" />{up.positionMs ? t('item.resumeEpisode', { episode: ep, time: clock(up.positionMs) }) : t('item.playEpisode', { episode: ep })}
+                <ButtonIcon name="play">{up.positionMs ? t('item.resumeEpisode', { episode: ep, time: clock(up.positionMs) }) : t('item.playEpisode', { episode: ep })}</ButtonIcon>
               </button>
             {:catch}
               <!-- No episode to play: nothing offered. -->
@@ -272,10 +272,10 @@
           {/if}
           {#if title.playable}
             {#if position}
-              <button class="primary" use:startHere onclick={() => play(title.id, position)}><ButtonIcon name="play" />{t('item.resumeFrom', { time: clock(position) })}</button>
-              <button onclick={() => play(title.id, 0)}><ButtonIcon name="restart" />{t('item.fromStart')}</button>
+              <button class="primary" use:startHere onclick={() => play(title.id, position)}><ButtonIcon name="play">{t('item.resumeFrom', { time: clock(position) })}</ButtonIcon></button>
+              <button onclick={() => play(title.id, 0)}><ButtonIcon name="restart">{t('item.fromStart')}</ButtonIcon></button>
             {:else}
-              <button class="primary" use:startHere onclick={() => play(title.id, 0)}><ButtonIcon name="play" />{t('item.play')}</button>
+              <button class="primary" use:startHere onclick={() => play(title.id, 0)}><ButtonIcon name="play">{t('item.play')}</ButtonIcon></button>
             {/if}
           {/if}
           <!-- My list, watched, favorite: icons that fill in when on (no
@@ -292,11 +292,11 @@
                  first only when nothing is here. -->
             {@const on = seriesWished(title.seasons ?? [])}
             <button class:primary={!on && title.availability === 'missing'} aria-pressed={on} onclick={() => toggleSeries(title, title.seasons ?? [])}>
-              <ButtonIcon name={on ? 'wished' : 'wish'} />{on ? t('wish.on') : t('wish.addSeries')}
+              <ButtonIcon name={on ? 'wished' : 'wish'}>{on ? t('wish.on') : t('wish.addSeries')}</ButtonIcon>
             </button>
           {:else if title.kind !== 'series' && wishable(title)}
             <button class:primary={!wishes.ids[title.id] && title.availability === 'missing'} aria-pressed={!!wishes.ids[title.id]} onclick={() => toggleWish(title)}>
-              <ButtonIcon name={wishes.ids[title.id] ? 'wished' : 'wish'} />{wishLabel(title)}
+              <ButtonIcon name={wishes.ids[title.id] ? 'wished' : 'wish'}>{wishLabel(title)}</ButtonIcon>
             </button>
           {/if}
         </div>
@@ -407,7 +407,7 @@
         <h2>{seasonName(season)}{#if availabilityText(season)} <span class="muted small">· {availabilityText(season)}</span>{/if}</h2>
         {#if wishable(season)}
           <button aria-pressed={!!wishes.ids[season.id]} onclick={() => toggleWish(season)}>
-            <ButtonIcon name={wishes.ids[season.id] ? 'wished' : 'wish'} />{wishLabel(season)}
+            <ButtonIcon name={wishes.ids[season.id] ? 'wished' : 'wish'}>{wishLabel(season)}</ButtonIcon>
           </button>
         {/if}
       </div>

@@ -1,8 +1,11 @@
-<!-- The icon at the start of a text button: play, wish (a
-     star with a plus; wished: filled), from the start again, more
-     information. In the text's color. -->
+<!-- A text button's icon and its words: play, wish (a star with a
+     plus; wished: filled), from the start again, more information. The
+     icon in the text's color; the words in an element of their own, so
+     older TV engines, which space a flex box's items by margins (no gap),
+     space them from the icon. -->
 <script lang="ts">
-  let { name }: { name: 'play' | 'wish' | 'wished' | 'restart' | 'info' } = $props();
+  import type { Snippet } from 'svelte';
+  let { name, children }: { name: 'play' | 'wish' | 'wished' | 'restart' | 'info'; children: Snippet } = $props();
 </script>
 
 <svg class="icon {name}" viewBox="0 0 24 24" aria-hidden="true">
@@ -17,4 +20,4 @@
   {:else}
     <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm1 14h-2v-6h2zm0-8h-2V7h2z" />
   {/if}
-</svg>
+</svg><span>{@render children()}</span>
