@@ -207,7 +207,7 @@
   {@const seriesPath = title.series ? titlePath(title.series.id, title.series.name) + (title.seasonNumber !== undefined ? `?season=${title.seasonNumber}` : '') : ''}
   <!-- Its backdrop is the page's, fixed behind it (lib/backdrop). -->
   <div class="hero title-hero" class:art={!!backdrop} data-theme={backdrop ? 'dark' : undefined} use:backdropOf={backdrop ? { wide: sized(backdrop, 'backdrop', screenWidth()), tall: title.images?.textless ? sized(title.images.textless, 'poster', screenWidth()) : undefined, even: true } : undefined}>
-    <div class="info">
+    <div class="info" class:posted={!!poster || !!still}>
       {#if poster}
         <div class="poster">
           <img src={overfin.imageUrl(poster, 'medium')} srcset={srcset(poster, 'poster')} sizes={sizes.heroPoster} alt="" use:loaded />

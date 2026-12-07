@@ -136,7 +136,7 @@ header::before {
    dim the page's own first lines (its title, a title's poster), which sit
    there unscrolled. A title's backdrop is veiled already. Only the home
    page's slideshow, its picture bright under the header, keeps it long. */
-html:not(:has(.slides)) header:not(.scrolled)::before { height: var(--header-h); }
+html:not(.has-slides) header:not(.scrolled)::before { height: var(--header-h); }
 @media (prefers-reduced-motion: reduce) { header::before { transition: none; } }
 /* Light pages: the header stays dark (its words are light), so its veil
    is dark all the header's height, then fades out quickly: a light page
@@ -330,8 +330,9 @@ form.stack { display: grid; gap: .6rem; text-align: left; }
 .card:focus-visible { outline: none; }
 .card:focus-visible .poster { outline: 3px solid var(--accent); }
 /* An episode's play button focused: its whole picture outlined, seen from
-   across a room (the arrows' one stop per episode). */
-ol.episodes li:has(.still .act:focus-visible) .still { outline: 3px solid var(--accent); outline-offset: 2px; }
+   across a room (the arrows' one stop per episode). The button is its
+   picture's only focusable element, and a click on it opens the player. */
+ol.episodes .still:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 .profile:focus-visible { outline: none; }
 .profile:focus-visible .avatar { outline: 3px solid var(--accent); }
 /* The sections' line scrolls sideways, so it clips what passes its edges:
@@ -839,7 +840,7 @@ dl.facts.copy + dl.facts.copy { padding-top: .6rem; border-top: 1px solid var(--
    is one even veil, as on a title's page. The foot's fade is in the page's
    color (--page-rgb), the slideshow itself being always dark. */
 :root { --page-rgb: var(--bg-rgb); }
-html:has(.slides) .page-backdrop::after { background: none; }
+html.has-slides .page-backdrop::after { background: none; }
 html.has-backdrop .slides::after {
   content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background: linear-gradient(to top, rgba(var(--page-rgb), .8) 0, rgba(var(--page-rgb), .8) 5%, rgba(var(--page-rgb), 0) calc(var(--under) + 3.5rem));
@@ -887,7 +888,7 @@ html.has-backdrop .slide .content::before {
   .title-hero.art .poster { display: block; width: 55%; }
   .title-hero .info > div:last-child { align-self: stretch; }
   /* The poster above already shows the logo: kept for screen readers only. */
-  .title-hero.art .info:has(.poster) h1.logo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .title-hero.art .info.posted h1.logo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (max-width: 600px) {
   .page-backdrop::after { background: linear-gradient(to top, rgba(var(--bg-rgb), .95) 20%, rgba(var(--bg-rgb), .55) 55%, rgba(var(--bg-rgb), .15) 100%); }

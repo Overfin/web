@@ -10,6 +10,7 @@
   import { tick, untrack } from 'svelte';
   import { screenWidth, sized, sizes, srcset } from '../lib/images';
   import { backdropOf } from '../lib/backdrop.svelte';
+  import { pageClass } from '../lib/pageclass';
   import type { Title, TitleSummary } from '../lib/sdk/overfin.js';
   import { overfin } from '../lib/client';
   import { ageText, duration } from '../lib/format';
@@ -147,7 +148,7 @@
 <svelte:document onvisibilitychange={() => (hidden = document.hidden)} />
 
 {#if pending}
-  <div class="slides loading" aria-hidden="true">
+  <div class="slides loading" aria-hidden="true" use:pageClass={'has-slides'}>
     <div class="content">
       <div class="line logo"></div>
       <div class="line short"></div>
@@ -160,7 +161,7 @@
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <!-- The current slide's backdrop is the page's (lib/backdrop); out of
        view, the slideshow holds still, and so does the backdrop. -->
-  <section class="slides" data-theme="dark" aria-roledescription="carousel" aria-label={t('home.featured')}
+  <section class="slides" data-theme="dark" use:pageClass={'has-slides'} aria-roledescription="carousel" aria-label={t('home.featured')}
     use:backdropOf={slides[index]?.images?.backdrops?.[0] ? {
       wide: sized(slides[index].images!.backdrops![0], 'backdrop', screenWidth()),
       tall: slides[index].images?.textless ? sized(slides[index].images!.textless!, 'poster', screenWidth()) : undefined,

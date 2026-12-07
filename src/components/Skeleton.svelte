@@ -3,6 +3,7 @@
      panels. Screen readers hear "Loading…". -->
 <script lang="ts">
   import { t } from '../lib/i18n.svelte';
+  import { pageClass } from '../lib/pageclass';
 
   // heading: the page has a title (and a toolbar, over a grid) above.
   let { kind = 'rows', heading = false }: { kind?: 'home' | 'title' | 'rows' | 'grid' | 'list'; heading?: boolean } = $props();
@@ -17,7 +18,7 @@
   {/if}
   {#if kind === 'home'}
     <!-- The slideshow's place, so nothing moves when it comes. -->
-    <div class="slides loading">
+    <div class="slides loading" use:pageClass={'has-slides'}>
       <div class="content">
         <div class="line logo"></div>
         <div class="line short"></div>

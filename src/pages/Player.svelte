@@ -36,6 +36,13 @@
   // the page: an element standing in for <video> (the SDK's nativeVideo).
   const videoTag = nativeVideo() || 'video';
   const native = videoTag !== 'video';
+  // The page lets the app's picture through while the player is open
+  // (html.native-video, in the styles below).
+  $effect(() => {
+    if (!native) return;
+    document.documentElement.classList.add('native-video');
+    return () => document.documentElement.classList.remove('native-video');
+  });
   const mediaAttributes: Record<string, unknown> = { autoplay: true, playsinline: true };
   // Subtitles that are pictures are drawn here, over the video, by the SDK.
   let pictureCanvas = $state<HTMLCanvasElement>();
@@ -1129,7 +1136,7 @@
   /* The app's own player draws the picture under the page: the page lets
      it through. */
   .player.native, .native .video { background: transparent; }
-  :global(html:has(overfin-video)), :global(html:has(overfin-video) body) { background: transparent !important; }
+  :global(html.native-video), :global(html.native-video body) { background: transparent !important; }
   .pictures { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
   .controls { position: absolute; z-index: 2; left: 0; right: 0; padding: .6rem clamp(.75rem, 2vw, 1.5rem); transition: opacity .25s; }
   .idle .controls { opacity: 0; pointer-events: none; }
