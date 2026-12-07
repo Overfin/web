@@ -3,6 +3,8 @@
 // String.replaceAll (85), Element.replaceChildren (86) or structuredClone
 // (98). Each is added only where it's missing, doing what the site needs.
 
+import { oldSuffix } from './older-css';
+
 export function addMissing() {
   const strings = String.prototype as any;
   if (!strings.replaceAll) {
@@ -26,5 +28,22 @@ export function addMissing() {
       if (value instanceof Date) return new Date(value.getTime());
       return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
     };
+  }
+}
+
+// olderStyles puts the build's copy of each stylesheet (older-css.ts) in
+// its place on an engine without :where() (Chromium before 88), before
+// the site is shown.
+export function olderStyles() {
+  let ok = false;
+  try {
+    ok = CSS.supports('selector(:where(a))');
+  } catch {
+    ok = false;
+  }
+  if (ok) return;
+  for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href*="/assets/"]')) {
+    const href = link.getAttribute('href') || '';
+    if (href.endsWith('.css') && !href.endsWith(oldSuffix)) link.setAttribute('href', href.slice(0, -'.css'.length) + oldSuffix);
   }
 }

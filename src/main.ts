@@ -1,5 +1,5 @@
 // overfin-web starts here.
-import { addMissing } from './lib/older';
+import { addMissing, olderStyles } from './lib/older';
 import { mount } from 'svelte';
 import App from './App.svelte';
 import './app.css';
@@ -9,6 +9,7 @@ import { onTV } from './lib/tv';
 
 // What an older browser lacks, before anything uses it.
 addMissing();
+olderStyles();
 
 // A TV's light look (app.css).
 if (onTV) document.documentElement.classList.add('tv');

@@ -1,8 +1,26 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import type { Plugin } from 'vite';
+import { oldSuffix, olderCSS } from './src/lib/older-css.ts';
+
+// Beside each stylesheet, its copy for engines without :where()
+// (src/lib/older-css.ts).
+function olderStylesheets(): Plugin {
+  return {
+    name: 'overfin-older-css',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      const sheets = Object.values(bundle).filter((a) => a.type === 'asset' && a.fileName.endsWith('.css') && !a.fileName.endsWith(oldSuffix));
+      for (const a of sheets) {
+        if (a.type !== 'asset') continue;
+        this.emitFile({ type: 'asset', fileName: a.fileName.slice(0, -'.css'.length) + oldSuffix, source: olderCSS(String(a.source)) });
+      }
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [svelte()],
+  plugins: [svelte(), olderStylesheets()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,
