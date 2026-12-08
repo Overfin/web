@@ -54,7 +54,10 @@ TypeScript, on Overfin's
   wish, taking it out) come after it along its row.
 - **TVs** (`src/lib/tv.ts`: their browsers, or `?tv=1` to try it): the player
   takes a remote's keys, and the site drops its blur, shadows and fades and
-  reads nothing ahead.
+  reads nothing ahead. Older TV engines (Chromium 79 to 87: webOS 6 and 7)
+  get what they lack (`src/lib/older.ts`) and a copy of each stylesheet
+  without `:where()` (`src/lib/older-css.ts`, written beside it by the
+  build). On webOS, the TV's own player plays HLS.
 - **English and French**: the account's language, the browser's until it's
   known.
 
@@ -132,6 +135,9 @@ updates.
 ## How it's served
 
 overfin-web is its own app, on Overfin's public API like any other client.
+[Overfin for Android](https://github.com/overfin/android) (phones and
+Android TV) and [Overfin for webOS](https://github.com/overfin/webos) (LG
+TVs) show it in an app, as each server serves it.
 Overfin's official build bundles it (`web.Files`, imported as
 `github.com/overfin/web`), and Overfin serves it at the site's root,
 to logged-in visitors only. The core never imports it; a build chooses its
@@ -147,7 +153,8 @@ together.
 ## Third-party code
 
 [hls.js](https://github.com/video-dev/hls.js), under the Apache License 2.0,
-plays HLS streams in browsers without native support. It's bundled into the
+plays HLS streams, but in Safari and on webOS TVs, which play them with
+their own player, and in browsers it can't run in. It's bundled into the
 site, so browsers never contact a third party; its license is published
 with it (`public/licenses/hls.js.txt`).
 
