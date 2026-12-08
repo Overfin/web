@@ -9,7 +9,9 @@
   --card: clamp(7.5rem, 28vw, 10.5rem);
   --grid-min: 9.5rem;
 
-  --header-h: 3.75rem;
+  /* The header's height, with Overfin's desktop app's title bar in it
+     when the app shows one (it sets --overfin-titlebar-height). */
+  --header-h: calc(3.75rem + var(--overfin-titlebar-height, 0px));
   /* Under titles drawn over pictures. */
   --title-shadow: 0 2px 12px rgba(0, 0, 0, .6);
 }
@@ -121,7 +123,7 @@ main > .notice a, .center > .notice a { color: var(--accent); }
 header {
   position: sticky; top: 0; z-index: 5;
   display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "brand nav menu";
-  align-items: center; gap: 1.5rem; min-height: var(--header-h); padding: 0 var(--gutter); color: var(--text);
+  align-items: center; gap: 1.5rem; min-height: var(--header-h); padding: var(--overfin-titlebar-height, 0px) var(--gutter) 0; color: var(--text);
   background: transparent;
 }
 /* Behind it, no line: a veil of the page's colour, fading down past the

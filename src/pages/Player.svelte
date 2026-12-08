@@ -14,7 +14,7 @@
   import { sized, sizes, srcset } from '../lib/images';
   import { onDestroy, onMount, untrack } from 'svelte';
   import type { Player, Playback, Segment, Title, TitleSummary } from '../lib/sdk/overfin.js';
-  import { channelsName as copyChannels, codecName, nativeVideo, rangeName as copyRange } from '../lib/sdk/overfin.js';
+  import { channelsName as copyChannels, codecName, nativeControls, nativeVideo, rangeName as copyRange } from '../lib/sdk/overfin.js';
   import { explain, hls, overfin } from '../lib/client';
   import { ageText, clock, duration } from '../lib/format';
   import { gapEnd, rangesOf } from '../lib/gap';
@@ -453,6 +453,8 @@
     if (paused || menu) shown = true;
     else wake();
   });
+  // Overfin's desktop app: its title bar comes and goes with the controls.
+  $effect(() => nativeControls(shown));
 
   // Subtitles are drawn here, not by the browser: above the controls
   // while they show, at the bottom when they hide, in Overfin's style. The
@@ -1140,7 +1142,8 @@
   .pictures { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
   .controls { position: absolute; z-index: 2; left: 0; right: 0; padding: .6rem clamp(.75rem, 2vw, 1.5rem); transition: opacity .25s; }
   .idle .controls { opacity: 0; pointer-events: none; }
-  .top { top: 0; display: flex; align-items: center; background: linear-gradient(rgba(0, 0, 0, .7), transparent); padding-bottom: 2.5rem; }
+  /* Below Overfin's desktop app's title bar, when it shows one. */
+  .top { top: 0; display: flex; align-items: center; background: linear-gradient(rgba(0, 0, 0, .7), transparent); padding-top: calc(.6rem + var(--overfin-titlebar-height, 0px)); padding-bottom: 2.5rem; }
   .top .title { margin-left: .5rem; font-size: 1.05rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #000; }
   .bottom { bottom: 0; background: linear-gradient(transparent, rgba(0, 0, 0, .75)); padding-top: 3rem; }
   .buttons { display: flex; align-items: center; }
