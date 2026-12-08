@@ -24,7 +24,9 @@ TypeScript, on Overfin's
 - **Categories**: those the operator made, each in the menu with its page,
   its genres behind one button; the libraries leave the menu when the
   operator says so.
-- **My list** and **Favorites**: a page each.
+- **My list**, **Favorites** and **History**: a page each, History (from
+  the profile menu) every film and episode the profile played, the last
+  played first, with its date.
 - **Discover**, when the server offers it: trending, popular and upcoming
   films and series the libraries don't have (to wish for, when the server
   offers wishlists).
@@ -48,7 +50,9 @@ TypeScript, on Overfin's
   info (what the version holds, how it plays and why),
   previews while seeking, "Skip intro", the next episode, progress, resume,
   taking playback back from another device, and the same keys whatever has
-  the focus (arrows seek and change the volume, Space plays and pauses).
+  the focus (arrows seek and change the volume, Space plays and pauses);
+  a remote's media keys (play, pause, stop, back and forward 10 s)
+  (`src/lib/mediakeys.ts`).
 - **Keyboards and remotes**: once something has the focus, the arrows go from
   item to item (`src/lib/spatial.ts`); on a TV, a card's own buttons (its
   wish, taking it out) come after it along its row.
@@ -58,6 +62,10 @@ TypeScript, on Overfin's
   get what they lack (`src/lib/older.ts`) and a copy of each stylesheet
   without `:where()` (`src/lib/older-css.ts`, written beside it by the
   build). On webOS, the TV's own player plays HLS.
+- **Overfin's desktop app**: the header makes room for the app's title bar
+  (`--overfin-titlebar-height`, which the app sets; `index.html`'s
+  `overfin-titlebar` marker asks for it), and the player tells the app when
+  its controls show.
 - **English and French**: the account's language, the browser's until it's
   known.
 
