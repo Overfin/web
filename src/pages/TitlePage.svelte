@@ -206,7 +206,7 @@
   {@const still = title.kind === 'episode' ? title.images?.primary : undefined}
   {@const seriesPath = title.series ? titlePath(title.series.id, title.series.name) + (title.seasonNumber !== undefined ? `?season=${title.seasonNumber}` : '') : ''}
   <!-- Its backdrop is the page's, fixed behind it (lib/backdrop). -->
-  <div class="hero title-hero" class:art={!!backdrop} data-theme={backdrop ? 'dark' : undefined} use:backdropOf={backdrop ? { wide: sized(backdrop, 'backdrop', screenWidth()), tall: title.images?.textless ? sized(title.images.textless, 'poster', screenWidth()) : undefined, even: true } : undefined}>
+  <div class="hero title-hero" class:art={!!backdrop} use:backdropOf={backdrop ? { wide: sized(backdrop, 'backdrop', screenWidth()), tall: title.images?.textless ? sized(title.images.textless, 'poster', screenWidth()) : undefined, even: true } : undefined}>
     <div class="info" class:posted={!!poster || !!still}>
       {#if poster}
         <div class="poster">
@@ -374,7 +374,7 @@
 
   <!-- The rest scrolls up over the backdrop. -->
   <!-- Over a backdrop, the page's veil is the sheet: nothing more. -->
-  <div class="sheet" class:clear={!!backdrop} data-theme={backdrop ? 'dark' : undefined}>
+  <div class="sheet" class:clear={!!backdrop}>
 
   {#if title.kind === 'series' && title.seasons && title.seasons.length > 1}
     <!-- svelte-ignore a11y_interactive_supports_focus -->

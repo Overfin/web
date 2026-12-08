@@ -15,23 +15,8 @@
   /* Under titles drawn over pictures. */
   --title-shadow: 0 2px 12px rgba(0, 0, 0, .6);
 }
-:root[data-theme="light"] { --title-shadow: 0 1px 10px rgba(255, 255, 255, .7); }
-/* A picture and what's drawn over it (the page's backdrop, a title's top,
-   the home's slides) look as on dark pages, whatever the page: a light
-   fade hides the picture, dark text doesn't read over it. data-theme="dark"
-   gives them the dark colors (theme.css); these are the site's own. */
-[data-theme="dark"] { --title-shadow: 0 2px 12px rgba(0, 0, 0, .6); --logo-shadow: drop-shadow(0 2px 10px rgba(0, 0, 0, .5)); }
-.hero[data-theme], .slides[data-theme], .sheet[data-theme] { color: var(--text); }
-/* Under logos drawn over pictures: light pages fade them into white, so a
-   white logo needs a dark edge there. */
+/* Under logos drawn over pictures. */
 :root { --logo-shadow: drop-shadow(0 2px 10px rgba(0, 0, 0, .5)); }
-:root[data-theme="light"] { --logo-shadow: drop-shadow(0 0 1px rgba(0, 0, 0, .6)) drop-shadow(0 1px 8px rgba(0, 0, 0, .45)); }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme]) {
-    --title-shadow: 0 1px 10px rgba(255, 255, 255, .7);
-    --logo-shadow: drop-shadow(0 0 1px rgba(0, 0, 0, .6)) drop-shadow(0 1px 8px rgba(0, 0, 0, .45));
-  }
-}
 @media (max-width: 600px) {
   :root { --grid-min: 6.5rem; --gap: .6rem; }
 }
@@ -118,8 +103,7 @@ main > .notice, .center > .notice {
 main > .notice a, .center > .notice a { color: var(--accent); }
 
 /* The header: brand, sections, then the profile menu. On phones the
-   sections take a second line that scrolls sideways. Dark on every page
-   (data-theme="dark", theme.css), its menus too. */
+   sections take a second line that scrolls sideways. */
 header {
   position: sticky; top: 0; z-index: 5;
   display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "brand nav menu";
@@ -140,27 +124,12 @@ header::before {
    page's slideshow, its picture bright under the header, keeps it long. */
 html:not(.has-slides) header:not(.scrolled)::before { height: var(--header-h); }
 @media (prefers-reduced-motion: reduce) { header::before { transition: none; } }
-/* Light pages: the header stays dark (its words are light), so its veil
-   is dark all the header's height, then fades out quickly: a light page
-   under a long dark fade read as a smudge, the sections grey on grey. */
-:root[data-theme="light"] body header::before {
-  height: calc(var(--header-h) + 1.4rem);
-  background: linear-gradient(180deg, rgba(var(--bg-rgb), .94) 0, rgba(var(--bg-rgb), .88) var(--header-h), rgba(var(--bg-rgb), 0) 100%);
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme]) body header::before {
-    height: calc(var(--header-h) + 1.4rem);
-    background: linear-gradient(180deg, rgba(var(--bg-rgb), .94) 0, rgba(var(--bg-rgb), .88) var(--header-h), rgba(var(--bg-rgb), 0) 100%);
-  }
-}
 /* Over pictures, its words keep a soft shadow. */
 header .brand, header nav a, header .who { text-shadow: 0 1px 2px rgba(0, 0, 0, .8), 0 0 14px rgba(0, 0, 0, .6); }
 .brand { grid-area: brand; display: inline-flex; align-items: center; font-weight: 800; font-size: 1.15rem; letter-spacing: .01em; color: var(--text); }
 /* Overfin's banner, or the operator's: as tall as the logo, never too
-   wide. The header is dark, so the banner for dark pages shows; the one
-   for light pages is there for an operator's own stylesheet. */
+   wide. */
 .brand > svg, .brand > img { display: block; height: 1.9rem; width: auto; max-width: 12rem; object-fit: contain; object-position: left; }
-.brand img.light { display: none; }
 /* Its place, kept while the brand isn't known yet. */
 .brand .pending { display: block; height: 1.9rem; width: 7rem; }
 /* The bottom of every page: "Powered by Overfin" (with the operator's
@@ -798,12 +767,6 @@ html.has-backdrop .slide::before { content: none; }
   background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), .86) 10rem, rgba(var(--bg-rgb), .92));
 }
 .slides + .sheet { padding-top: .5rem; }
-/* Light pages: the dark picture above gives way to the page's color before
-   the first heading, so its dark text reads. */
-:root[data-theme="light"] .sheet { background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), .8) 2.2rem, rgba(var(--bg-rgb), .84)); }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme]) .sheet { background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), .8) 2.2rem, rgba(var(--bg-rgb), .84)); }
-}
 /* A title's page: one even veil over its whole backdrop (not the home
    page's fade), its content straight on it, its poster large beside the
    text. */

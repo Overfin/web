@@ -11,8 +11,8 @@ TypeScript, on Overfin's
   with an age, films and series alike).
 - **Profiles and devices**: renaming, a kids profile's age, the categories,
   libraries and hidden tags per profile, "Content for children" in a
-  profile's recommendations, setting, changing and removing PINs, each
-  profile's look, deleting profiles, signed-in devices, the account's limits
+  profile's recommendations, setting, changing and removing PINs,
+  deleting profiles, signed-in devices, the account's limits
   (profiles, streams at once, how they're shared); the site asks for a PIN
   or a fresh login when the server wants one.
 - **Account**: how one signs in, the account's language, downloading your

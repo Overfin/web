@@ -10,7 +10,6 @@
   import { go, replace, router, takeScroll } from './lib/router.svelte';
   import { loadCategories, loadLibraries, offersDiscovery, offersWishes, picked, session, setPicked } from './lib/session.svelte';
   import { forgetTabState } from './lib/tabstate';
-  import { applyTheme, rememberTheme } from './lib/theme';
   import Brand from './components/Brand.svelte';
   import Dialog from './components/Dialog.svelte';
   import UndoBar from './components/UndoBar.svelte';
@@ -170,14 +169,6 @@
     void key;
     if (phase.kind === 'ready') warmLater();
   });
-
-  // The active profile's look, once it's known; the player is always dark.
-  $effect(() => {
-    if (!session.me) return;
-    const theme = session.me.activeProfile?.theme;
-    applyTheme(route.parts[0] === 'play' ? 'dark' : theme);
-    rememberTheme(theme);
-  });
 </script>
 
 <!-- The arrows move between items once one has the focus (a TV's remote). -->
@@ -186,7 +177,7 @@
 {#if phase.kind === 'loading'}
   <!-- The page's own shape while the session loads, under a header with
        the brand only, so nothing moves once it's there. -->
-  <header data-theme="dark">
+  <header>
     <Brand />
     <nav class="placeholder" aria-hidden="true"></nav>
   </header>

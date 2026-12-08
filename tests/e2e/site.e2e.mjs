@@ -247,15 +247,6 @@ async function series(p) {
   return fallback;
 }
 
-// The relative luminance of a CSS color, 0 (black) to 1 (white).
-function luminance(css) {
-  const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => {
-    const c = Number(v) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
 test('a series: seasons as posters, from the left on a computer and centered on a phone; choosing one shows its episodes', { skip }, async (t) => {
   const p = await page();
   await pick(p);
@@ -321,26 +312,6 @@ test('long texts fold, with Read more only when they do', { skip }, async (t) =>
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
     assert.equal(await overview.evaluate((o) => o.classList.contains('folded')), false, 'unfolded');
   }
-  await done(p);
-});
-
-test('light theme: the header and a picture with its text stay as on dark pages', { skip }, async () => {
-  const p = await page();
-  await pick(p);
-  const at = await series(p);
-  await p.goto(base + (at ?? '/'));
-  await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
-  // The slideshow's skeleton (.slides.loading) comes first, without a theme.
-  const top = at ? '.hero.art[data-theme]' : '.slides[data-theme]';
-  await p.locator(top).waitFor();
-  const colors = await p.evaluate((top) => ({
-    page: getComputedStyle(document.body).backgroundColor,
-    header: getComputedStyle(document.querySelector('header')).color,
-    picture: getComputedStyle(document.querySelector(top)).color,
-  }), top);
-  assert.ok(luminance(colors.page) > 0.6, `a light page: ${colors.page}`);
-  assert.ok(luminance(colors.header) > 0.6, `the header's text light, on dark: ${colors.header}`);
-  assert.ok(luminance(colors.picture) > 0.6, `the text over the picture light, on dark: ${colors.picture}`);
   await done(p);
 });
 

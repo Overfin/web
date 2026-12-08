@@ -41,22 +41,6 @@
     }
   }
 
-  // This profile's look: it applies at once, and each profile chooses its
-  // own.
-  // svelte-ignore state_referenced_locally
-  let theme = $state<'' | 'light' | 'dark'>(profile?.theme ?? '');
-
-  async function saveTheme() {
-    if (!profile) return;
-    message = '';
-    try {
-      const changed = await overfin.updateProfile(profile.id, { theme });
-      if (session.me) session.me.activeProfile = changed;
-    } catch (err) {
-      message = explain(err);
-    }
-  }
-
   // This profile's audio and subtitles: what its playbacks start with,
   // unless chosen otherwise for a title while watching it. The languages
   // and their names are Overfin's, the same as the player's tracks.
@@ -214,17 +198,6 @@
     </div>
   {/if}
   {#if profile}
-    <div class="panel setting">
-      <div>
-        <h2>{t('account.themeTitle')}</h2>
-        <p class="muted">{t('account.themeText')}</p>
-      </div>
-      <select bind:value={theme} onchange={saveTheme} aria-label={t('account.themeTitle')}>
-        <option value="">{t('account.themeDevice')}</option>
-        <option value="light">{t('account.themeLight')}</option>
-        <option value="dark">{t('account.themeDark')}</option>
-      </select>
-    </div>
     <div class="panel setting">
       <div>
         <h2>{t('account.audioTitle')}</h2>

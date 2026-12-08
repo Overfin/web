@@ -1,5 +1,5 @@
 <!-- Overfin's banner: its logo and its name as one picture, the name in the
-     text's color, so it suits dark and light pages. The same as the
+     text's color. The same as the
      server's (internal/theme/banner.svg). -->
 <svg class="overfin-banner" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 100" overflow="visible" role="img" aria-label="Overfin">
   <svg x="0" y="0" width="100" height="100" viewBox="0 0 64 64">

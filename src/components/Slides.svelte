@@ -161,7 +161,7 @@
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <!-- The current slide's backdrop is the page's (lib/backdrop); out of
        view, the slideshow holds still, and so does the backdrop. -->
-  <section class="slides" data-theme="dark" use:pageClass={'has-slides'} aria-roledescription="carousel" aria-label={t('home.featured')}
+  <section class="slides" use:pageClass={'has-slides'} aria-roledescription="carousel" aria-label={t('home.featured')}
     use:backdropOf={slides[index]?.images?.backdrops?.[0] ? {
       wide: sized(slides[index].images!.backdrops![0], 'backdrop', screenWidth()),
       tall: slides[index].images?.textless ? sized(slides[index].images!.textless!, 'poster', screenWidth()) : undefined,
