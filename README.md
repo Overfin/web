@@ -145,7 +145,8 @@ updates.
 overfin-web is its own app, on Overfin's public API like any other client.
 [Overfin for Android](https://github.com/overfin/android) (phones and
 Android TV) and [Overfin for webOS](https://github.com/overfin/webos) (LG
-TVs) show it in an app, as each server serves it.
+TVs) show it in an app, as each server serves it, and so will
+[Overfin for desktop](https://github.com/overfin/desktop), being built.
 Overfin's official build bundles it (`web.Files`, imported as
 `github.com/overfin/web`), and Overfin serves it at the site's root,
 to logged-in visitors only. The core never imports it; a build chooses its
