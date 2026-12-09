@@ -1,5 +1,5 @@
 // Times and ages, as people read them.
-import { t } from './i18n.svelte';
+import { date, t } from './i18n.svelte';
 
 /** ageText is the age a title is for: "All ages", "12+"; nothing when unknown. */
 export function ageText(years?: number): string {
@@ -46,4 +46,31 @@ export function pictureText(p?: { height: number; hdr?: string[] }): string {
  * there are (0 when all are). */
 export function shortList(names: string[], shown = 3): { names: string[]; more: number } {
   return names.length <= shown ? { names, more: 0 } : { names: names.slice(0, shown), more: names.length - shown };
+}
+
+/** day writes a calendar day, "2001-07-20", as that very day wherever the
+ * reader is (a date alone read as UTC would be the day before west of it). */
+export function day(ymd: string, style: 'medium' | 'long' = 'long'): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(ymd) ? date(new Date(`${ymd}T12:00:00`), style) : '';
+}
+
+/** regionName is a country's name in the site's language, from its ISO
+ * 3166-1 code ("JP": "Japan"); the code itself when unknown. */
+export function regionName(code: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'region' }).of(code) || code;
+  } catch {
+    return code;
+  }
+}
+
+/** languageIn is a language's name in the site's language, from its ISO
+ * 639-1 code ("ja": "Japanese"); "" when unknown. */
+export function languageIn(code: string, locale: string): string {
+  try {
+    const name = new Intl.DisplayNames([locale], { type: 'language' }).of(code);
+    return !name || name === code ? '' : name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+  } catch {
+    return '';
+  }
 }

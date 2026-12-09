@@ -526,8 +526,6 @@ a.button.primary:hover { background: var(--accent-hover); border-color: var(--ac
 .poster .fallback.initials { font-size: 1.8rem; font-weight: 700; color: var(--faint); }
 
 /* A title's page. */
-.hero h1.logo { margin: 0 0 .8rem; }
-.hero h1.logo img { display: block; max-width: min(26rem, 80vw); max-height: 8rem; width: auto; height: auto; filter: var(--logo-shadow); }
 .hero .tagline { font-style: italic; color: rgba(var(--text-rgb), .8); margin: 0 0 .5rem; }
 /* Whether a library has it: words, not a link (nothing in the link color). */
 .meta .availability { color: var(--text); font-weight: 600; }
@@ -775,14 +773,23 @@ html.has-backdrop .slide::before { content: none; }
 .title-hero.art { min-height: 0; }
 .title-hero .info { align-items: flex-start; gap: 2.5rem; padding-top: 2.5rem; max-width: 76rem; }
 .title-hero .poster { width: clamp(13rem, 22vw, 20rem); }
-.title-hero h1.logo img { max-height: 7rem; }
 /* An episode: its own picture, wide; its series' logo above its name, back
    to the series; who made it and what its files are, as short facts. */
 .title-hero .poster.still-hero { width: clamp(16rem, 32vw, 32rem); aspect-ratio: 16 / 9; overflow: hidden; }
 .title-hero .poster.still-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .series-link { display: inline-block; margin: 0 0 .5rem; color: var(--text); font-weight: 600; text-shadow: var(--title-shadow); }
 .series-link:hover { text-decoration: underline; }
-.series-link img { display: block; max-width: min(16rem, 60vw); max-height: 4.5rem; width: auto; height: auto; filter: var(--logo-shadow); }
+/* Its name in its own language, under the one here. */
+.title-hero .original { margin: -.3rem 0 .6rem; color: rgba(var(--text-rgb), .8); text-shadow: var(--title-shadow); }
+.actions .marks { display: flex; gap: .6rem; }
+.facts .out { margin-left: .25em; text-decoration: none; display: inline-block; }
+/* What a title is beside what its copies are, from 1024px wide. */
+@media (min-width: 1024px) {
+  .facts-cols.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; align-items: start; }
+  /* The copies one under the other in the second column, beside it. */
+  .facts-cols.two > dl.facts.about { grid-column: 1; grid-row: 1 / span 20; }
+  .facts-cols.two > dl.facts.copy { grid-column: 2; }
+}
 dl.facts { display: grid; grid-template-columns: 6.5rem 1fr; gap: .2rem 1rem; margin: .9rem 0 0; font-size: .92rem; }
 dl.facts > div { display: contents; }
 .facts dt { color: var(--muted); }
@@ -855,8 +862,13 @@ html.has-backdrop .slide .content::before {
   .title-hero.art { padding-top: var(--header-h); }
   .title-hero.art .poster { display: block; width: 55%; }
   .title-hero .info > div:last-child { align-self: stretch; }
-  /* The poster above already shows the logo: kept for screen readers only. */
-  .title-hero.art .info.posted h1.logo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* Its name and its line of facts centered under the poster; Play the
+     whole width, the other buttons halves, the icons a row of their own. */
+  .title-hero h1, .title-hero .original, .title-hero .series-link { text-align: center; display: block; }
+  .title-hero .meta { justify-content: center; text-align: center; }
+  .hero.title-hero .actions button.primary { flex: 1 1 100%; }
+  .hero.title-hero .actions button:not(.primary):not(.toggle), .hero.title-hero .actions a.button:not(.toggle) { flex: 1 1 40%; justify-content: center; }
+  .title-hero .actions .marks { flex: 1 1 100%; justify-content: center; }
 }
 @media (max-width: 600px) {
   .page-backdrop::after { background: linear-gradient(to top, rgba(var(--bg-rgb), .95) 20%, rgba(var(--bg-rgb), .55) 55%, rgba(var(--bg-rgb), .15) 100%); }

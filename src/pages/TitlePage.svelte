@@ -15,7 +15,7 @@
   import { loaded } from '../lib/loaded';
   import { backdropOf } from '../lib/backdrop.svelte';
   import { collectionPath, correct, personPath, titleIdOf, titlePath, titlePathOf } from '../lib/paths';
-  import { ageText, clock, duration, pictureText, shortList, trackLabel } from '../lib/format';
+  import { ageText, clock, day, duration, languageIn, pictureText, regionName, shortList, trackLabel } from '../lib/format';
   import { date, i18n, listParts, num, t, timeOfDay, tn, type Key } from '../lib/i18n.svelte';
   import { notice } from '../lib/dialog.svelte';
   import { play } from '../lib/play';
@@ -33,6 +33,50 @@
   import { startHere } from '../lib/spatial';
 
   let { id, params }: { id: string; params: URLSearchParams } = $props();
+
+  // The title's name in its own language and that language, when its name
+  // here is another one: "千と千尋の神隠し · Japanese".
+  function original(title: Title): string {
+    if (!title.originalName || title.originalName === title.name) return '';
+    return [title.originalName, languageIn(title.originalLanguage ?? '', i18n.locale)].filter(Boolean).join(' · ');
+  }
+
+  // The site a trailer is on, named in its link's label.
+  function siteOf(url: string): string {
+    return url.startsWith('https://vimeo.com/') ? 'Vimeo' : 'YouTube';
+  }
+
+  type Part = { text: string; href?: string; out?: boolean };
+  type Fact = { label: string; parts: Part[]; joiner?: string };
+
+  // What a film or a series is, beside what its copies are: who made it,
+  // when, where, and its IMDb page. An episode keeps its director and
+  // writers alone.
+  function facts(title: Title): Fact[] {
+    const rows: Fact[] = [];
+    const named = (list: string[]): Part[] => list.map((text) => ({ text }));
+    const plural = (n: number, one: Key, more: Key) => t(n > 1 ? more : one);
+    for (const [job, key] of [['Creator', 'title.creator'], ['Director', 'title.director'], ['Writer', 'title.writer']] as const) {
+      const people = (title.crew ?? []).filter((c) => c.character === job);
+      if (people.length) rows.push({ label: t(key), parts: people.map((c) => ({ text: c.name, href: c.id ? personPath(c.id, c.name) : undefined })) });
+    }
+    if (title.kind === 'movie' && title.releaseDate) rows.push({ label: t('title.released'), parts: [{ text: day(title.releaseDate) }] });
+    if (title.kind === 'series' && title.releaseDate) {
+      const span = [day(title.releaseDate), title.lastAirDate && title.lastAirDate !== title.releaseDate ? day(title.lastAirDate) : ''].filter(Boolean).join(' – ');
+      rows.push({ label: t('title.aired'), parts: [{ text: span }, ...(title.status ? [{ text: t(`title.status.${title.status}`) }] : [])], joiner: ' · ' });
+    }
+    if (title.seasonTotal || title.episodeTotal) {
+      rows.push({ label: t('title.seasons'), joiner: ' · ', parts: [
+        ...(title.seasonTotal ? [{ text: tn('title.seasonCount', title.seasonTotal) }] : []),
+        ...(title.episodeTotal ? [{ text: tn('title.episodeCount', title.episodeTotal) }] : []),
+      ] });
+    }
+    if (title.networks?.length) rows.push({ label: plural(title.networks.length, 'title.network', 'title.networks'), parts: named(title.networks) });
+    if (title.studios?.length) rows.push({ label: plural(title.studios.length, 'title.studio', 'title.studios'), parts: named(title.studios) });
+    if (title.countries?.length) rows.push({ label: plural(title.countries.length, 'title.country', 'title.countries'), parts: named(title.countries.map((c) => regionName(c, i18n.locale))) });
+    if (title.imdb && /^tt\d{1,10}$/.test(title.imdb)) rows.push({ label: t('title.imdb'), parts: [{ text: title.imdb, href: `https://www.imdb.com/title/${title.imdb}/`, out: true }] });
+    return rows;
+  }
 
   // A season's address opens its series' page, that season chosen and
   // brought into view: seasons have no page of their own.
@@ -207,7 +251,7 @@
   {@const seriesPath = title.series ? titlePath(title.series.id, title.series.name) + (title.seasonNumber !== undefined ? `?season=${title.seasonNumber}` : '') : ''}
   <!-- Its backdrop is the page's, fixed behind it (lib/backdrop). -->
   <div class="hero title-hero" class:art={!!backdrop} use:backdropOf={backdrop ? { wide: sized(backdrop, 'backdrop', screenWidth()), tall: title.images?.textless ? sized(title.images.textless, 'poster', screenWidth()) : undefined, even: true } : undefined}>
-    <div class="info" class:posted={!!poster || !!still}>
+    <div class="info">
       {#if poster}
         <div class="poster">
           <img src={overfin.imageUrl(poster, 'medium')} srcset={srcset(poster, 'poster')} sizes={sizes.heroPoster} alt="" use:loaded />
@@ -221,17 +265,13 @@
       <div>
         {#if title.series}
           <!-- An episode's series, back to its page, this season chosen. -->
-          <a class="series-link" href={seriesPath}>
-            {#if title.images?.logo}
-              <img src={overfin.imageUrl(title.images.logo, 'medium')} srcset={srcset(title.images.logo, 'logo')} sizes={sizes.logo} alt={title.series.name} />
-            {:else}{title.series.name}{/if}
-          </a>
+          <a class="series-link" href={seriesPath}>{title.series.name}</a>
         {/if}
-        {#if title.images?.logo && title.kind !== 'episode' && title.kind !== 'season'}
-          <h1 class="logo"><img src={overfin.imageUrl(title.images.logo, 'medium')} srcset={srcset(title.images.logo, 'logo')} sizes={sizes.logo} alt={title.name} /></h1>
-        {:else}
-          <h1>{title.name}</h1>
-        {/if}
+        <!-- Its name written, never its logo: the poster beside it often
+             shows that very logo. Its name in its own language below,
+             when that's another. -->
+        <h1>{title.name}</h1>
+        {#if original(title)}<p class="original">{original(title)}</p>{/if}
         <div class="meta">
           {#if title.kind === 'episode' && title.seasonNumber !== undefined && title.episodeNumber !== undefined}
             <span>{t('item.seasonEpisodeShort', { season: title.seasonNumber, episode: title.episodeNumber })}</span>
@@ -278,14 +318,23 @@
               <button class="primary" use:startHere onclick={() => play(title.id, 0)}><ButtonIcon name="play">{t('item.play')}</ButtonIcon></button>
             {/if}
           {/if}
-          <!-- My list, watched, favorite: icons that fill in when on (no
-               heart on an episode: favorites are films and series). -->
-          <Marks id={title.id} played={title.userState?.played} favorite={title.userState?.favorite} heart={title.kind !== 'episode'} />
-          {#if title.collection}
-            <a class="button toggle" href={collectionPath(title.collection.id, title.collection.name)} aria-label={t('title.seeCollection')} title={t('title.seeCollection')}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="12" height="15" rx="1.5" /><path d="M4.5 7v12a1.5 1.5 0 0 0 1.5 1.5h10" /></svg>
-            </a>
+          {#if title.trailer}
+            <!-- Its trailer on YouTube or Vimeo, in a new tab: the site
+                 links to it, it never plays it (SECURITY.md rule 76). -->
+            <a class="button" href={title.trailer} target="_blank" rel="noopener noreferrer"
+              aria-label={t('title.trailerLabel', { site: siteOf(title.trailer) })}><span>{t('title.trailer')}</span><span class="out" aria-hidden="true">↗</span></a>
           {/if}
+          <!-- My list, watched, favorite: icons that fill in when on (no
+               heart on an episode: favorites are films and series), and
+               its collection. -->
+          <span class="marks">
+            <Marks id={title.id} played={title.userState?.played} favorite={title.userState?.favorite} heart={title.kind !== 'episode'} />
+            {#if title.collection}
+              <a class="button toggle" href={collectionPath(title.collection.id, title.collection.name)} aria-label={t('title.seeCollection')} title={t('title.seeCollection')}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="12" height="15" rx="1.5" /><path d="M4.5 7v12a1.5 1.5 0 0 0 1.5 1.5h10" /></svg>
+              </a>
+            {/if}
+          </span>
           {#if title.kind === 'series' && wishable(title, title.seasons)}
             <!-- A series is wished for season by season: its seasons out
                  now that aren't here whole. After Play and the marks:
@@ -313,14 +362,14 @@
             </button>
           {/if}
         {/if}
-        {#if title.crew?.length}
-          <!-- Who directed and wrote the episode. -->
-          <dl class="facts">
-            {#each [['Director', 'title.director'], ['Writer', 'title.writer']] as const as [job, key] (job)}
-              {@const people = title.crew.filter((c) => c.character === job)}
-              {#if people.length}
-                <div><dt>{t(key)}</dt><dd>{#each people as c, i (i)}{#if i}, {/if}{#if c.id}<a href={personPath(c.id, c.name)}>{c.name}</a>{:else}{c.name}{/if}{/each}</dd></div>
-              {/if}
+        <!-- What the title is, then what its copies are: side by side on a
+             wide screen, one above the other on a narrow one. -->
+        <div class="facts-cols" class:two={facts(title).length > 0 && (!!title.copies?.length || (title.showAvailability && !!title.sources?.length))}>
+        {#if facts(title).length}
+          <dl class="facts about">
+            {#each facts(title) as row (row.label)}
+              <div><dt>{row.label}</dt><dd>{#each row.parts as part, i (i)}{#if i}{row.joiner ?? ', '}{/if}{#if part.href}<a href={part.href}
+                target={part.out ? '_blank' : undefined} rel={part.out ? 'noopener noreferrer' : undefined}>{part.text}{#if part.out}<span class="out" aria-hidden="true">↗</span>{/if}</a>{:else}{part.text}{/if}{/each}</dd></div>
             {/each}
           </dl>
         {/if}
@@ -368,6 +417,7 @@
         {:else if title.showAvailability && title.sources?.length}
           <dl class="facts copy">{@render where()}</dl>
         {/if}
+        </div>
       </div>
     </div>
   </div>

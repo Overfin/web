@@ -98,7 +98,7 @@ export function num(n: number, options?: Intl.NumberFormatOptions): string {
   return n.toLocaleString(region, options);
 }
 
-export function tn(base: 'library.count' | 'manage.limitReserved' | 'manage.moreDevices' | 'title.moreSources' | 'title.moreSourcesLabel', count: number): string {
+export function tn(base: 'library.count' | 'manage.limitReserved' | 'manage.moreDevices' | 'title.moreSources' | 'title.moreSourcesLabel' | 'title.seasonCount' | 'title.episodeCount', count: number): string {
   const form = new Intl.PluralRules(current).select(count) === 'one' ? 'one' : 'other';
   return t(`${base}.${form}`, { count: count.toLocaleString(region) });
 }
