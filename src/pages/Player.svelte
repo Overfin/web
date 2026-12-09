@@ -8,7 +8,10 @@
      plays or pauses; a double-click is full screen. On a touch screen, a
      double tap on the left or right third seeks 10 s back or ahead (each
      tap after it 10 s more). The controls hide
-     after 3 s without moving, and stay while paused. -->
+     after 3 s without moving, and stay while paused. The full-screen
+     button shows only where it changes something: not on a TV, nor in a
+     window that fills the screen already. On a TV, the remote's Back
+     leaves the player: no back button. -->
 <script lang="ts">
   import { homeChanged } from '../lib/homecache';
   import { sized, sizes, srcset } from '../lib/images';
@@ -72,6 +75,20 @@
   let muted = $state(false);
   // Already full screen when the next episode replaced the player.
   let fullscreen = $state(typeof document !== 'undefined' && !!document.fullscreenElement);
+  // The window fills the screen already, without the page being full
+  // screen: the browser's own full screen (F11) or a kiosk.
+  function screenFilled(): boolean {
+    if (typeof window === 'undefined' || document.fullscreenElement) return false;
+    try {
+      if (matchMedia('(display-mode: fullscreen)').matches) return true;
+    } catch { /* an older browser: the sizes say it */ }
+    return innerWidth >= screen.width && innerHeight >= screen.height;
+  }
+  let filled = $state(screenFilled());
+  // The full-screen button only where it changes something: not on a TV,
+  // whose browser fills the screen already, nor in a window that fills it
+  // (but to leave the page's own full screen).
+  const fullscreenButton = $derived(!onTV && (fullscreen || !filled));
   let scrubbing = $state(false);
   // The menu open: the versions, audio, subtitles, the episodes, the
   // settings, or none.
@@ -801,6 +818,7 @@
   });
   function onFullscreen() {
     fullscreen = !!document.fullscreenElement;
+    filled = screenFilled();
   }
 
   // Back where the person came from; opened from a link, to the title's
@@ -854,7 +872,7 @@
   }
 </script>
 
-<svelte:window onpagehide={() => close()} onpageshow={pageShow} />
+<svelte:window onpagehide={() => close()} onpageshow={pageShow} onresize={() => (filled = screenFilled())} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions: pointer moves only wake the controls -->
 <div class="player" class:idle={!shown} class:native onpointermove={wake} onpointerdowncapture={(e) => (lastPointer = e.pointerType)} onwheel={wheel}>
@@ -917,9 +935,12 @@
 
   <div class="top controls" role="toolbar" tabindex="-1"
     onpointerenter={() => (overControls = true)} onpointerleave={() => (overControls = false)}>
-    <button class="icon" onclick={back} aria-label={t('player.back')} title={t('player.back')}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" /></svg>
-    </button>
+    <!-- Not on a TV: its remote's Back does it. -->
+    {#if !onTV}
+      <button class="icon" onclick={back} aria-label={t('player.back')} title={t('player.back')}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" /></svg>
+      </button>
+    {/if}
     <div class="title">
       {title}
     </div>
@@ -1101,14 +1122,16 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11h-8v6h8zm4 8V5a2 2 0 0 0-2-2H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2zm-2 0H3V5h18z" /></svg>
         </button>
       {/if}
-      <button class="icon" onclick={toggleFullscreen} aria-label={fullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}
-        title={fullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}>
-        {#if fullscreen}
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16h3v3h2v-5H5zm3-8H5v2h5V5H8zm6 11h2v-3h3v-2h-5zm2-11V5h-2v5h5V8z" /></svg>
-        {:else}
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14H5v5h5v-2H7zm-2-4h2V7h3V5H5zm12 7h-3v2h5v-5h-2zM14 5v2h3v3h2V5z" /></svg>
-        {/if}
-      </button>
+      {#if fullscreenButton}
+        <button class="icon" onclick={toggleFullscreen} aria-label={fullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}
+          title={fullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}>
+          {#if fullscreen}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16h3v3h2v-5H5zm3-8H5v2h5V5H8zm6 11h2v-3h3v-2h-5zm2-11V5h-2v5h5V8z" /></svg>
+          {:else}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14H5v5h5v-2H7zm-2-4h2V7h3V5H5zm12 7h-3v2h5v-5h-2zM14 5v2h3v3h2V5z" /></svg>
+          {/if}
+        </button>
+      {/if}
     </div>
   </div>
 
