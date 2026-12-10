@@ -167,6 +167,18 @@
       await notice(explain(err));
     }
   }
+  // A series or a season marked watched (or not) marks its aired episodes
+  // with it, on the server: the season shown takes their marks again, and
+  // up next is asked again.
+  let marksRun = $state(0);
+  function markedWhole(title: Title, seasonID: string | null) {
+    marksRun++;
+    const id = title.kind === 'season' ? title.id : seasonID;
+    if (!id) return;
+    titleOf(id).then((s) => {
+      for (const e of s.episodes ?? []) if (e.userState) episodeMarks[e.id] = e.userState.played;
+    }, () => {});
+  }
   async function toggleEpisode(e: TitleSummary) {
     homeChanged();
     const now = episodeMarks[e.id] ?? e.userState?.played ?? false;
@@ -303,6 +315,7 @@
           {#if title.kind === 'series' && title.availability !== 'missing'}
             <!-- The episode playing the series plays: the one in progress,
                  the next one, or the first. -->
+            {#key marksRun}
             {#await overfin.upNext(title.id) then up}
               {@const ep = t('item.seasonEpisodeShort', { season: up.title.seasonNumber ?? '?', episode: up.title.episodeNumber ?? '?' })}
               <button class="primary" use:startHere onclick={() => play(up.title.id, up.positionMs)}>
@@ -311,6 +324,7 @@
             {:catch}
               <!-- No episode to play: nothing offered. -->
             {/await}
+            {/key}
           {/if}
           {#if title.playable}
             {#if position}
@@ -330,7 +344,8 @@
                heart on an episode: favorites are films and series), and
                its collection. -->
           <span class="marks">
-            <Marks id={title.id} played={title.userState?.played} favorite={title.userState?.favorite} heart={title.kind !== 'episode'} />
+            <Marks id={title.id} played={title.userState?.played} favorite={title.userState?.favorite} heart={title.kind !== 'episode'}
+              onplayed={title.kind === 'series' || title.kind === 'season' ? () => markedWhole(title, seasonID) : undefined} />
             {#if title.collection}
               <a class="button toggle" href={collectionPath(title.collection.id, title.collection.name)} aria-label={t('title.seeCollection')} title={t('title.seeCollection')}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="12" height="15" rx="1.5" /><path d="M4.5 7v12a1.5 1.5 0 0 0 1.5 1.5h10" /></svg>

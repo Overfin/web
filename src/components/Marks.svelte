@@ -10,8 +10,10 @@
   import { notice } from '../lib/dialog.svelte';
   import { t } from '../lib/i18n.svelte';
 
-  let { id, played: loadedPlayed = false, favorite: loadedFavorite = false, heart = true }: {
-    id: string; played?: boolean; favorite?: boolean; heart?: boolean;
+  // onplayed: watched marked (or not) on the server, which may have marked
+  // more with it (a series' or a season's episodes).
+  let { id, played: loadedPlayed = false, favorite: loadedFavorite = false, heart = true, onplayed }: {
+    id: string; played?: boolean; favorite?: boolean; heart?: boolean; onplayed?: () => void;
   } = $props();
 
   let onList = $state<boolean | null>(null);
@@ -47,6 +49,7 @@
     try {
       marks.played = (await overfin.setPlayed(id, !played)).played;
       homeChanged(); // again: a read meanwhile had it as it was
+      onplayed?.();
     } catch (err) {
       await notice(explain(err));
     }
