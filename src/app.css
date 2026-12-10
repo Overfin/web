@@ -335,6 +335,9 @@ ul.plain li { padding: .25rem 0; }
 /* At least 24 px either way, a finger's minimum (WCAG 2.5.8). */
 .cardbox .remove { position: absolute; top: .3rem; right: .3rem; min-height: 1.5rem; min-width: 1.5rem; display: inline-grid; place-items: center; padding: .1em .45em; font-size: .8rem; background: rgba(var(--panel-rgb), .85); border: none; opacity: 0; }
 .cardbox:hover .remove, .cardbox .remove:focus-visible { opacity: 1; }
+/* Chromium before 86 (webOS 6) has no :focus-visible: the remote's focus
+   on it shows it too. */
+.cardbox .remove:focus { opacity: 1; }
 @media (hover: none) { .cardbox .remove { opacity: 1; } }
 
 /* Loading: frames shimmer until their image is there, then it fades in;
