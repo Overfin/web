@@ -14,6 +14,9 @@ let loading: Promise<void> | null = null;
 let edits: { id: string; on: boolean }[] = [];
 // The profile they were read for: another one reads its own.
 let loadedFor = '';
+// Counts forgetWishes: a wish answered after another profile was chosen
+// isn't shown on that one's.
+let generation = 0;
 
 /** loadWishes reads which titles are on the active profile's wishlist,
  * once per profile (again with fresh). */
@@ -52,6 +55,7 @@ export function loadWishes(fresh = false): Promise<void> {
 /** forgetWishes forgets the wishlist read (another profile chosen): the
  * next page reads the new profile's. */
 export function forgetWishes() {
+  generation++;
   loading = null;
   loadedFor = '';
   edits = [];
@@ -94,27 +98,37 @@ export function seriesWished(seasons: TitleSummary[]): boolean {
 /** toggleSeries puts a series' seasons on the wishlist, or takes them all
  * off. */
 export async function toggleSeries(series: TitleSummary, seasons: TitleSummary[]): Promise<void> {
+  const gen = generation;
+  const on = seriesWished(seasons);
   try {
-    if (seriesWished(seasons)) await overfin.removeFromWishlist(series.id);
+    if (on) await overfin.removeFromWishlist(series.id);
     else await overfin.addToWishlist(series.id);
+    // Shown at once, as toggleWish does: a reread that fails (or answers
+    // with the list from before) doesn't undo it.
+    if (gen === generation) {
+      for (const s of wishableSeasons(seasons)) {
+        if (on) delete wishes.ids[s.id];
+        else wishes.ids[s.id] = true;
+        if (loading) edits.push({ id: s.id, on: !on });
+      }
+    }
   } catch (err) {
     await notice(explain(err));
   }
-  await loadWishes(true);
+  if (gen === generation) await loadWishes(true);
 }
 
 /** toggleWish puts x on the wishlist, or takes it off; the person is told
  * when that fails. */
 export async function toggleWish(x: TitleSummary): Promise<void> {
+  const gen = generation;
   const on = !!wishes.ids[x.id];
   try {
-    if (on) {
-      await overfin.removeFromWishlist(x.id);
-      delete wishes.ids[x.id];
-    } else {
-      await overfin.addToWishlist(x.id);
-      wishes.ids[x.id] = true;
-    }
+    if (on) await overfin.removeFromWishlist(x.id);
+    else await overfin.addToWishlist(x.id);
+    if (gen !== generation) return; // another profile's now
+    if (on) delete wishes.ids[x.id];
+    else wishes.ids[x.id] = true;
     if (loading) edits.push({ id: x.id, on: !on });
   } catch (err) {
     await notice(explain(err));
