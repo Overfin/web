@@ -767,6 +767,10 @@
   }
 
   onMount(async () => {
+    // Its start, taken at once: left before playing (or failing to load
+    // the player), it isn't left for the next player shown without one
+    // (Back, Forward), which would start there.
+    const startMs = takeStart();
     fullId = id;
     if (!video) return;
     const titled = overfin.title(id).then((t) => {
@@ -788,9 +792,9 @@
       // Playing takes the whole ID.
       if (id.startsWith('title_episode_tmdb_')) await titled;
       const Hls = await hls(); // its first load can take a while on a TV
-      if (left) return; // left meanwhile: nothing started, and the next one's start stays its own
+      if (left) return; // left meanwhile: nothing started
       player = await overfin.play(video, fullId, {
-        startMs: takeStart(),
+        startMs,
         Hls,
         // The site's language, when the video has it (and the profile
         // prefers it).
