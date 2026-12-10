@@ -13,8 +13,13 @@
   let age = $state(8);
   let message = $state('');
 
+  // One at a time: a second click while the first is on its way would
+  // make a second profile.
+  let busy = false;
   async function add(event: SubmitEvent) {
     event.preventDefault();
+    if (busy) return;
+    busy = true;
     message = '';
     try {
       await overfin.createProfile(kids ? { name, kind: 'kids', maxAge: age } : { name });
@@ -23,6 +28,8 @@
       created();
     } catch (err) {
       message = explain(err);
+    } finally {
+      busy = false;
     }
   }
 </script>

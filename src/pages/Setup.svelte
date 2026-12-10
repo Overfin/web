@@ -32,8 +32,13 @@
   // on from there.
   let created: Awaited<ReturnType<typeof overfin.createAccount>> | null = null;
 
+  // One at a time: a second click while the first is on its way would
+  // ask for a second account.
+  let busy = false;
   async function create(event: SubmitEvent) {
     event.preventDefault();
+    if (busy) return;
+    busy = true;
     message = '';
     try {
       const me = created ?? (created = await overfin.createAccount());
@@ -45,6 +50,8 @@
       await finish(me.language);
     } catch (err) {
       message = explain(err);
+    } finally {
+      busy = false;
     }
   }
 
