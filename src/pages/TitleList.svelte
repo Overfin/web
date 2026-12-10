@@ -8,7 +8,7 @@
      far as it was scrolled, shows at once when it's opened again
      (pagecache); the history is read afresh each time. -->
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import type { TitlePage, TitleSummary } from '../lib/sdk/overfin.js';
   import { overfin } from '../lib/client';
   import { forgetList, keepList, keptList } from '../lib/pagecache';
@@ -70,6 +70,14 @@
   let sentinel = $state<HTMLElement>();
   let loading = false;
   let pages: AsyncGenerator<TitlePage> | undefined = kept?.pages;
+  // Left while a page is on its way: that page would land in this list,
+  // gone, and the kept reader would go on after it, a page of titles
+  // missing from the list shown next. Read again from the start then.
+  let left = false;
+  onDestroy(() => {
+    left = true;
+    if (loading) forgetList(listKey);
+  });
 
   async function more() {
     if (loading || finished) return;
@@ -77,6 +85,7 @@
     loading = true;
     try {
       const { value: page, done } = await pages.next();
+      if (left) return;
       if (done) {
         finished = true;
       } else {
@@ -88,6 +97,7 @@
       }
       if (!history) keepList(listKey, { items: $state.snapshot(items), finished, pages });
     } catch (err) {
+      if (left) return;
       error = err;
       finished = true;
       forgetList(listKey);
@@ -96,7 +106,7 @@
     }
     // Still room on screen: the next page right away.
     await tick();
-    if (!finished && sentinel && sentinel.getBoundingClientRect().top < innerHeight * 2) more();
+    if (!left && !finished && sentinel && sentinel.getBoundingClientRect().top < innerHeight * 2) more();
   }
   // svelte-ignore state_referenced_locally
   if (!items.length && !finished) more().then(landed);
