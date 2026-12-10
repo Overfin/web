@@ -46,6 +46,7 @@
     homeChanged();
     try {
       marks.played = (await overfin.setPlayed(id, !played)).played;
+      homeChanged(); // again: a read meanwhile had it as it was
     } catch (err) {
       await notice(explain(err));
     }
@@ -55,6 +56,7 @@
     const was = favorite;
     try {
       marks.favorite = (await overfin.setFavorite(id, !was)).favorite;
+      homeChanged(); // again: a read meanwhile had it as it was
     } catch (err) {
       await notice(explain(err));
     }

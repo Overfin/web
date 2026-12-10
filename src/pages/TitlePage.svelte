@@ -172,6 +172,7 @@
     const now = episodeMarks[e.id] ?? e.userState?.played ?? false;
     try {
       episodeMarks[e.id] = (await overfin.setPlayed(e.id, !now)).played;
+      homeChanged(); // again: a read meanwhile had it as it was
     } catch (err) {
       await notice(explain(err));
     }

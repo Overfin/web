@@ -865,7 +865,8 @@
     homeChanged(); // where it stopped shows in Continue Watching
     const p = player;
     player = null;
-    p?.close({ ended });
+    // Again once the stop is recorded: a read meanwhile had where it was.
+    p?.close({ ended }).then(homeChanged, homeChanged);
   }
   onDestroy(() => {
     left = true;

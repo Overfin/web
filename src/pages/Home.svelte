@@ -69,6 +69,7 @@
       unwanted = unwanted.filter((id) => id !== item.id);
       try {
         await overfin.setNotInterested(item.id, false);
+        homeChanged(); // again: a read meanwhile had it as it was
         await read();
       } catch {
         // Still not interested, as the server says: out again.
@@ -77,6 +78,7 @@
     };
     try {
       await overfin.setNotInterested(item.id);
+      homeChanged(); // again: a read meanwhile had it as it was
       prune(item.id);
       offerUndo(t('item.notInterestedDone', { name: item.name }), back);
     } catch {
@@ -91,6 +93,7 @@
     removed = [...removed, item.id];
     try {
       await overfin.forgetProgress(item.id);
+      homeChanged(); // again: a read meanwhile had it as it was
       prune(item.id);
     } catch {
       removed = removed.filter((id) => id !== item.id);

@@ -51,10 +51,11 @@ async function warmList(profile: string, id: string, category: boolean, libraryK
   const base = c ? categoryPath(c, session.categories) : `/${category ? 'category' : 'library'}/${id}`;
   const key = listKey(profile, base, new URLSearchParams(), sort, '');
   if (keptList(key)) return;
+  const asked = Date.now();
   const pages = overfin.pages(listQuery(id, category, libraryKind, { sort }));
   const { value: page, done } = await pages.next();
-  if (done) keepList(key, { items: [], finished: true });
-  else keepList(key, { items: page.items, total: page.totalCount, finished: !page.nextCursor, pages });
+  if (done) keepList(key, { items: [], finished: true }, asked);
+  else keepList(key, { items: page.items, total: page.totalCount, finished: !page.nextCursor, pages }, asked);
 }
 
 async function warmHome(profile: string) {

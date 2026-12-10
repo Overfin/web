@@ -58,6 +58,28 @@ describe('page cache', () => {
     expect(await cached(k, async () => 3)).toBe(3);
   });
 
+  it('reads again an answer asked before a change, still on its way', async () => {
+    const k = key();
+    let answer!: (v: number) => void;
+    const first = cached(k, () => new Promise<number>((resolve) => (answer = resolve)));
+    vi.setSystemTime(Date.now() + 1000);
+    pagesChanged();
+    vi.setSystemTime(Date.now() + 1000);
+    expect(await cached(k, async () => 2)).toBe(2);
+    answer(1);
+    expect(await first).toBe(1);
+  });
+
+  it('counts a list as of when its first page was asked', () => {
+    const k = key();
+    const asked = Date.now();
+    vi.setSystemTime(asked + 1000);
+    pagesChanged(); // while the first page is on its way
+    vi.setSystemTime(asked + 2000);
+    keepList(k, { items: [1] }, asked);
+    expect(keptList(k)).toBeNull();
+  });
+
   it('drops a kept list after a change', () => {
     const k = key();
     keepList(k, { items: [1] });

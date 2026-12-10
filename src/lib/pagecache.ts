@@ -35,7 +35,8 @@ function keep(key: string, value: Promise<unknown>, at = Date.now()) {
  * there's none. */
 export function cached<T>(key: string, read: () => Promise<T>): Promise<T> {
   const entry = entries.get(key);
-  if (entry && !(entry.done && entry.at < changedAt)) {
+  // One asked before a change is read again, on its way still or not.
+  if (entry && entry.at >= changedAt) {
     entries.delete(key);
     entries.set(key, entry); // the most recently used
     if (!entry.done || Date.now() - entry.at <= fresh) return entry.value as Promise<T>;
@@ -92,9 +93,11 @@ export function forgetList(key: string) {
   lists.delete(key);
 }
 
-/** keepList keeps a list's state (what it read, and how to read on). */
-export function keepList(key: string, state: unknown) {
-  const at = lists.get(key)?.at ?? Date.now();
+/** keepList keeps a list's state (what it read, and how to read on); a new
+ * one as of when its first page was asked (at), so a change meanwhile
+ * makes it old. */
+export function keepList(key: string, state: unknown, asked = Date.now()) {
+  const at = lists.get(key)?.at ?? asked;
   lists.delete(key);
   lists.set(key, { at, state });
   while (lists.size > 10) lists.delete(lists.keys().next().value!);
