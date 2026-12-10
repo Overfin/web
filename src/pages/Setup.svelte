@@ -31,6 +31,8 @@
   // The account, once made: trying again after a later step failed goes
   // on from there.
   let created: Awaited<ReturnType<typeof overfin.createAccount>> | null = null;
+  // The PIN set already, by a try that failed after it.
+  let pinSaved = '';
 
   // One at a time: a second click while the first is on its way would
   // ask for a second account.
@@ -46,7 +48,12 @@
       if (owner && profileName.trim() && profileName.trim() !== owner.name) {
         await overfin.updateProfile(owner.id, { name: profileName.trim() });
       }
-      if (owner && pin) await overfin.setPin(owner.id, pin);
+      // Once: a retry after a later step failed would set it again, which
+      // asks for a fresh login (a PIN already there).
+      if (owner && pin && pin !== pinSaved) {
+        await overfin.setPin(owner.id, pin);
+        pinSaved = pin;
+      }
       await finish(me.language);
     } catch (err) {
       message = explain(err);

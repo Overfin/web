@@ -117,8 +117,19 @@
     return needs.length ? `${length}${t('account.rulesWith')}${needs.join(t('account.rulesAnd'))}.` : `${length}.`;
   });
 
+  // One at a time: Enter pressed twice changed it twice.
+  let savingPassword = false;
   async function savePassword(event: SubmitEvent) {
     event.preventDefault();
+    if (savingPassword) return;
+    savingPassword = true;
+    try {
+      await changePassword();
+    } finally {
+      savingPassword = false;
+    }
+  }
+  async function changePassword() {
     // A password Overfin refuses comes back saying what it lacks, in the
     // person's language: that's what they see.
     let refused = '';
@@ -134,7 +145,18 @@
     }
   }
 
+  // One at a time: a double click made two exports (or asked the PIN twice).
+  let downloading = false;
   async function download() {
+    if (downloading) return;
+    downloading = true;
+    try {
+      await exportIt();
+    } finally {
+      downloading = false;
+    }
+  }
+  async function exportIt() {
     await confirmed(async (pin) => {
       const data = await overfin.exportData(pin);
       const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -179,7 +201,7 @@
         </p>
       </div>
       <div class="actions">
-        <button disabled={session.me?.demo} onclick={() => { message = ''; editing = true; }}>{t('account.changePassword')}</button>
+        <button disabled={session.me?.demo} onclick={() => { message = ''; newPassword = ''; editing = true; }}>{t('account.changePassword')}</button>
       </div>
     </div>
     <!-- A new password, in a window. -->
@@ -265,7 +287,7 @@
         <h2>{t('account.bringTitle')}</h2>
         <p class="muted">{t('account.bringText')}</p>
       </div>
-      <button onclick={() => { message = ''; bringing = true; }}>{t('account.bring')}</button>
+      <button onclick={() => { message = ''; password = ''; bringing = true; }}>{t('account.bring')}</button>
     </div>
     <!-- The previous account's login, in a window. -->
     {#if bringing}

@@ -69,6 +69,12 @@
       <button class="primary" disabled={busy} onclick={() => save(false)}>{t('tastes.save')}</button>
       {#if first}<button disabled={busy} onclick={() => save(true)}>{t('tastes.skip')}</button>{/if}
     </div>
+  {:else if first && message}
+    <!-- Not read: skipped still, or the first visit has no way on (the
+         account page changes them later). -->
+    <div class="actions">
+      <button disabled={busy} onclick={() => save(true)}>{t('tastes.skip')}</button>
+    </div>
   {/if}
   {#if message}<p class="error">{message}</p>{/if}
 </div>
