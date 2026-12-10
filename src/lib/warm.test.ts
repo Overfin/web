@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const steps: string[] = [];
 let sort = 'addedAt';
 const keptLists = new Set<string>();
+const keeps: string[] = [];
 let homeKept = false;
 let slidesKept = false;
 // Called once a step is taken: a test may start a video, or switch profile.
@@ -58,6 +59,7 @@ vi.mock('./pagecache', () => ({
   cached: (_key: string, fn: () => Promise<unknown>) => fn(),
   keptList: (key: string) => keptLists.has(key),
   keepList: (key: string) => {
+    keeps.push(key);
     keptLists.add(key);
   },
 }));
@@ -95,6 +97,7 @@ describe('the main pages read ahead', () => {
     vi.useFakeTimers();
     steps.length = 0;
     keptLists.clear();
+    keeps.length = 0;
     homeKept = slidesKept = false;
     sort = 'addedAt';
     after = () => {};
@@ -161,6 +164,17 @@ describe('the main pages read ahead', () => {
     await vi.runAllTimersAsync();
     expect(steps[0]).toBe('discover trending movie missing');
     expect(steps.at(-1)).toBe('slides loaded');
+  });
+
+  it('a list opened while its first page was on its way is left as the list page keeps it', async () => {
+    after = (step) => {
+      if (step === 'list k1') keptLists.add('p1|/c/k1|addedAt'); // the person opened it
+    };
+    const { landed } = await fresh();
+    landed();
+    await vi.runAllTimersAsync();
+    expect(keeps).not.toContain('p1|/c/k1|addedAt');
+    expect(keeps).toContain('p1|/c/k2|addedAt');
   });
 
   it('another profile chosen meanwhile: the rest waits', async () => {

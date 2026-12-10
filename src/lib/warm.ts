@@ -54,6 +54,8 @@ async function warmList(profile: string, id: string, category: boolean, libraryK
   const asked = Date.now();
   const pages = overfin.pages(listQuery(id, category, libraryKind, { sort }));
   const { value: page, done } = await pages.next();
+  // Opened meanwhile: the list page keeps its own, maybe further down.
+  if (keptList(key)) return;
   if (done) keepList(key, { items: [], finished: true }, asked);
   else keepList(key, { items: page.items, total: page.totalCount, finished: !page.nextCursor, pages }, asked);
 }
