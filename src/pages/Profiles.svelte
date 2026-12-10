@@ -19,12 +19,17 @@
   // a failed reread leaves it, rather than cover the page.
   let list = $state<Profile[] | null>(null);
   let error = $state<unknown>();
+  // Only the latest read's answer counts: an earlier one arriving late
+  // would put back a list from before the change.
+  let reads = 0;
   function reload() {
+    const mine = ++reads;
     overfin.profiles().then((l) => {
+      if (mine !== reads) return;
       list = l;
       error = undefined;
     }, (err) => {
-      if (!list) error = err;
+      if (mine === reads && !list) error = err;
     });
   }
   reload();
