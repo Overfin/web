@@ -64,7 +64,9 @@
       if (read !== reads) return;
       // A reload after a change failed: the list stays, the failure said;
       // the page in its place only when there's nothing to show.
-      if (loaded) await notice(explain(err));
+      // Not waited for: an action awaiting this reload isn't held busy
+      // until the notice is closed.
+      if (loaded) void notice(explain(err));
       else error = err;
     }
   }
