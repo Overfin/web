@@ -11,7 +11,7 @@
 </script>
 
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import type { Genre, TitleQuery, TitlePage, TitleSummary } from '../lib/sdk/overfin.js';
   import { overfin } from '../lib/client';
   import { forgetList, keepList, keptList } from '../lib/pagecache';
@@ -120,6 +120,14 @@
   function keepIt() {
     keepList(listKey, { items: $state.snapshot(items), total, finished, pages });
   }
+  // Left while a page is on its way: that page would land in this list,
+  // gone, and the kept reader would go on after it, a page of titles
+  // missing from the list shown next. Read again from the start then.
+  let left = false;
+  onDestroy(() => {
+    left = true;
+    if (loading) forgetList(listKey);
+  });
 
   function query(): TitleQuery {
     return listQuery(id, category, library && 'kind' in library ? library.kind : undefined, {
@@ -135,6 +143,7 @@
     loading = true;
     try {
       const { value: page, done } = await pages.next();
+      if (left) return;
       if (done) {
         finished = true;
         keepIt();
@@ -154,6 +163,7 @@
       if (!page.nextCursor) finished = true;
       keepIt();
     } catch (err) {
+      if (left) return;
       error = err;
       finished = true;
       // Its reader is spent: kept, the list would come back as if whole.
@@ -163,7 +173,7 @@
     }
     // Still room on screen: the next page right away.
     await tick();
-    if (!finished && sentinel && sentinel.getBoundingClientRect().top < innerHeight * 2) more();
+    if (!left && !finished && sentinel && sentinel.getBoundingClientRect().top < innerHeight * 2) more();
   }
   // The first page as the page opens: the end of the list may be out of
   // reach under a tall placeholder (two columns on a phone).
