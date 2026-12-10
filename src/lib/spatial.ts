@@ -156,7 +156,12 @@ export function arrows(event: KeyboardEvent): boolean {
     if (item && step === 'fromItem') from = item;
   }
   const scope = current.closest('dialog[open], [role=dialog], .dropdown') ?? document;
-  const elements = [...scope.querySelectorAll<HTMLElement>(focusable)].filter((e) => e !== current && e !== from && usable(e));
+  // On a TV, an item's own buttons are reached from the item alone: in the
+  // page's search, one not drawn over its item (an episode's watched mark)
+  // would stand in the way between rows.
+  const elements = [...scope.querySelectorAll<HTMLElement>(focusable)].filter(
+    (e) => e !== current && e !== from && usable(e) && !(onTV && e.dataset.arrows === 'after' && e.closest('[data-arrows-group]')),
+  );
   // The menu bar stays on top of the screen while the page scrolls: it's
   // taken where it belongs, at the page's top, so up reaches what's above
   // first.
