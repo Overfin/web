@@ -1543,7 +1543,12 @@ export class Player {
    */
   async start(startMs = this.options.startMs, continuing = false) {
     if (continuing) this.quiet();
-    else this.teardown();
+    else {
+      // Called on a player playing (not through restart): the new play
+      // replaces the one playing, which the server then ends.
+      if (this.playback && !this.replacing && this.attachedRun === this.starts) this.replacing = this.playback.id;
+      this.teardown();
+    }
     const run = ++this.starts;
     const overtaken = () => this.closed || run !== this.starts;
     // The title's page: its copies, and where the profile left off.
@@ -1643,7 +1648,12 @@ export class Player {
     // for the stream continued): it starts over where the video is.
     if (cont && pb.stream.url !== cont.url) return this.restart(cont.playing);
     if (cont) this.resume();
-    else this.attach(pb);
+    else {
+      // Until the video gets there (settled), its place is where it
+      // starts: a step down or a stop before goes by it, not by 0.
+      if (at > 0) this.held = at;
+      this.attach(pb);
+    }
     for (const [event, fn] of Object.entries(this.handlers)) this.video.addEventListener(event, fn);
     globalThis.document?.addEventListener?.('visibilitychange', this.hidden);
     this.attachedRun = this.starts;
@@ -2126,6 +2136,8 @@ export class Player {
   keeps() {
     const pb = this.playback, hls = this.hls;
     if (!pb?.ticket || this.continuing || pb.stream?.protocol !== 'hls') return false;
+    // Its stream taken down since (a restart that failed): none to keep.
+    if (this.attachedRun !== this.starts) return false;
     if ((this.page?.peers || this.options.peers || []).includes(pb.versionId)) return false;
     if (hls) return this.broken !== hls && typeof hls.startLoad === 'function' && hls.levels?.length > 0;
     return !this.video.error;
