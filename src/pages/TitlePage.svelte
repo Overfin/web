@@ -340,11 +340,11 @@
             <a class="button" href={title.trailer} target="_blank" rel="noopener noreferrer"
               aria-label={t('title.trailerLabel', { site: siteOf(title.trailer) })}><span>{t('title.trailer')}</span><span class="out" aria-hidden="true">↗</span></a>
           {/if}
-          <!-- My list, watched, favorite: icons that fill in when on (no
-               heart on an episode: favorites are films and series), and
+          <!-- My list, watched, favorite: icons that fill in when on (the
+               heart on films and series only: favorites are those), and
                its collection. -->
           <span class="marks">
-            <Marks id={title.id} played={title.userState?.played} favorite={title.userState?.favorite} heart={title.kind !== 'episode'}
+            <Marks id={title.id} played={title.userState?.played} favorite={title.userState?.favorite} heart={title.kind === 'movie' || title.kind === 'series'}
               onplayed={title.kind === 'series' || title.kind === 'season' ? () => markedWhole(title, seasonID) : undefined} />
             {#if title.collection}
               <a class="button toggle" href={collectionPath(title.collection.id, title.collection.name)} aria-label={t('title.seeCollection')} title={t('title.seeCollection')}>
