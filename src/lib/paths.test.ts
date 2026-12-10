@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categoryIdOf, categoryPath, collectionIdOf, collectionPath, discoverListOf, discoverListPath, personIdOf, personPath, recommendedPath, slug, playPath, titleIdOf, titlePath } from './paths';
+import { pathParts, categoryIdOf, categoryPath, collectionIdOf, collectionPath, discoverListOf, discoverListPath, personIdOf, personPath, recommendedPath, slug, playPath, titleIdOf, titlePath } from './paths';
 
 describe('slug', () => {
   it('keeps letters and digits, drops accents, dashes the rest', () => {
@@ -102,5 +102,14 @@ describe('whole lists', () => {
   it('give the recommendations an address', () => {
     expect(recommendedPath()).toBe('/recommended');
     expect(recommendedPath(true)).toBe('/recommended/recent');
+  });
+});
+
+describe('pathParts', () => {
+  it('decodes each part, and keeps one with broken escapes as it is (a link cut off after a %)', () => {
+    expect(pathParts('/title/m550988/fight-club')).toEqual(['title', 'm550988', 'fight-club']);
+    expect(pathParts('/search/caf%C3%A9')).toEqual(['search', 'café']);
+    expect(pathParts('/title/m550988/x%E0')).toEqual(['title', 'm550988', 'x%E0']);
+    expect(pathParts('/title/100%')).toEqual(['title', '100%']);
   });
 });

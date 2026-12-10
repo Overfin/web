@@ -2,6 +2,8 @@
 // reload, a bookmark or a shared link comes back to it, through the login if
 // need be. Links to the site's own pages change the address without
 // reloading; the gateway answers those paths with this app.
+import { pathParts } from './paths';
+
 export interface Route {
   /** The path's parts: /item/123 is ["item", "123"]. */
   parts: string[];
@@ -10,7 +12,7 @@ export interface Route {
 
 function parse(): Route {
   return {
-    parts: location.pathname.split('/').filter(Boolean).map((part) => decodeURIComponent(part)),
+    parts: pathParts(location.pathname),
     params: new URLSearchParams(location.search),
   };
 }

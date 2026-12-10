@@ -11,6 +11,19 @@
 
 import type { Category } from './sdk/overfin.js';
 
+/** pathParts are a path's parts, decoded: a part whose escapes are broken
+ * (a link cut off after a %) is kept as it is, so the address shows "not
+ * found" instead of the whole site failing to start. */
+export function pathParts(path: string): string[] {
+  return path.split('/').filter(Boolean).map((part) => {
+    try {
+      return decodeURIComponent(part);
+    } catch {
+      return part;
+    }
+  });
+}
+
 /** slug is a name as an address's part: lowercase letters and digits,
  * accents dropped, the rest dashes; "" for a name without any. */
 export function slug(name: string | undefined): string {
@@ -151,7 +164,7 @@ export function categoryIdOf(part: string | undefined, all: Category[]): string 
  * says what they name). search: the query it gets, else the address's own. */
 export function correct(path: string, still: (parts: string[]) => boolean, search?: string) {
   if (location.pathname === path && (search === undefined || location.search === search)) return;
-  const parts = location.pathname.split('/').filter(Boolean).map((p) => decodeURIComponent(p));
+  const parts = pathParts(location.pathname);
   if (parts[0] !== path.split('/')[1] || !still(parts.slice(1))) return;
   history.replaceState(history.state, '', path + (search ?? location.search) + location.hash);
 }
