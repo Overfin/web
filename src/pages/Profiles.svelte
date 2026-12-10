@@ -14,11 +14,20 @@
   import PageError from '../components/PageError.svelte';
 
   let message = $state('');
-  let reload = $state(0);
-  const profiles = $derived.by(() => {
-    void reload;
-    return overfin.profiles();
-  });
+  // The list, read again after a change: what was shown stays until the
+  // new one comes (no "Loading…" in its place, the focus kept on a TV), and
+  // a failed reread leaves it, rather than cover the page.
+  let list = $state<Profile[] | null>(null);
+  let error = $state<unknown>();
+  function reload() {
+    overfin.profiles().then((l) => {
+      list = l;
+      error = undefined;
+    }, (err) => {
+      if (!list) error = err;
+    });
+  }
+  reload();
 
   // The profile a switch waits for the account's login to reach: kept in
   // the tab while the browser goes through the login and back.
@@ -57,7 +66,7 @@
       // The PIN, once: after the account's login, or one set since the
       // list was read (the list is read again too).
       if (isError(err, 'pin-required') && pin === undefined) {
-        reload++;
+        reload();
         const entered = await askPin(t('profiles.pinFor', { name: p.name }));
         if (entered !== null) return choose(p, entered);
         return;
@@ -88,13 +97,15 @@
 <!-- A new profile, in a window over the profiles. -->
 {#if adding}
   <Modal title={t('profiles.new')} close={() => (adding = false)}>
-    <NewProfile created={() => { adding = false; reload++; }} cancel={() => (adding = false)} />
+    <NewProfile created={() => { adding = false; reload(); }} cancel={() => (adding = false)} />
   </Modal>
 {/if}
 <h1 class="center">{t('profiles.who')}</h1>
-  {#await profiles}
+  {#if error}
+    <PageError {error} />
+  {:else if !list}
     <p class="center muted">{t('app.loading')}</p>
-  {:then list}
+  {:else}
     <div class="profiles">
       {#each list as p (p.id)}
         <button class="profile" onclick={() => choose(p)}>
@@ -117,7 +128,5 @@
         <a class="button" href="/manage">{session.me.activeProfile.owner ? t('profiles.manage') : t('profiles.mine')}</a>
       </p>
     {/if}
-  {:catch error}
-    <PageError {error} />
-  {/await}
+  {/if}
 
