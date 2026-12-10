@@ -107,10 +107,27 @@
     return p.kind === 'kids' ? { kind: 'kids' as const, maxAge: p.maxAge ?? 8, ...access } : { kind: 'standard' as const, ...access };
   };
 
+  // One request at a time: a second press while the first is on its way
+  // would send it again (two owner-PIN prompts, a device signed out twice
+  // and "Something went wrong" for the second).
+  let acting = false;
+  async function once(fn: () => Promise<void>) {
+    if (acting) return;
+    acting = true;
+    try {
+      await fn();
+    } finally {
+      acting = false;
+    }
+  }
+
   // Saving: the name, "Contenu pour enfants" and the limits, what changed
   // of them, at once; the limits need the owner's PIN, if the owner has one.
-  async function save(event: SubmitEvent) {
+  function save(event: SubmitEvent) {
     event.preventDefault();
+    return once(() => saveNow());
+  }
+  async function saveNow() {
     const p = editing, f = form;
     if (!p || !f || !me) return;
     const change: Parameters<typeof overfin.updateProfile>[1] = {};
@@ -136,10 +153,12 @@
 
   // The PIN, on its own: setting one on someone else's profile needs the
   // owner's PIN; changing or removing one needs a fresh login.
-  async function pinAction(action: (ownerPin?: string) => Promise<unknown>) {
-    const p = editing, f = form;
-    if (!p || !f) return;
-    if (await act(p, action, (m) => (f.message = m))) editing = null;
+  function pinAction(action: (ownerPin?: string) => Promise<unknown>) {
+    return once(async () => {
+      const p = editing, f = form;
+      if (!p || !f) return;
+      if (await act(p, action, (m) => (f.message = m))) editing = null;
+    });
   }
 
   async function remove(p: Profile) {
@@ -244,9 +263,9 @@
                 </div>
               </div>
               {#if !s.current}
-                <button disabled={demo} onclick={async () => {
+                <button disabled={demo} onclick={() => once(async () => {
                   if (await confirmed(() => overfin.endSession(s.id), (m) => (devicesMessage = m))) load();
-                }}>{t('manage.signOut')}</button>
+                })}>{t('manage.signOut')}</button>
               {/if}
             </li>
           {/each}

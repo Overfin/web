@@ -57,6 +57,10 @@
 
   async function bring(event: SubmitEvent) {
     event.preventDefault();
+    // One at a time, as create(): a second press would try the password
+    // again, counted against the person's tries.
+    if (busy) return;
+    busy = true;
     message = '';
     try {
       const me = await overfin.claimAccount(username, password);
@@ -64,6 +68,8 @@
       await finish(me.language);
     } catch (err) {
       message = err instanceof OverfinError && err.status === 404 ? t('setup.notOffered') : explain(err);
+    } finally {
+      busy = false;
     }
   }
 </script>

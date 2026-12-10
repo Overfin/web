@@ -29,7 +29,11 @@
   // svelte-ignore state_referenced_locally
   let language = $state(session.me?.language ?? '');
 
+  // One save at a time: a second press would save it again, and say so.
+  let savingLanguage = false;
   async function saveLanguage() {
+    if (savingLanguage) return;
+    savingLanguage = true;
     message = '';
     try {
       session.me = await overfin.setLanguage(language);
@@ -38,6 +42,8 @@
       await notice(t('account.languageSaved'));
     } catch (err) {
       message = explain(err);
+    } finally {
+      savingLanguage = false;
     }
   }
 
@@ -80,8 +86,13 @@
   let password = $state('');
   overfin.historyCopy().then((h) => (bring = h.available), () => {});
 
+  // One at a time: a second press, once the first had copied it, would be
+  // refused ("brought over already") under the success.
+  let copying = false;
   async function copyHistory(event: SubmitEvent) {
     event.preventDefault();
+    if (copying) return;
+    copying = true;
     message = '';
     try {
       await overfin.copyHistory(username, password);
@@ -92,6 +103,8 @@
       await notice(t('account.brought'));
     } catch (err) {
       message = explain(err);
+    } finally {
+      copying = false;
     }
   }
 
