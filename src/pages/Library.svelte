@@ -77,7 +77,13 @@
 
   let genres = $state<Genre[]>([]);
   $effect(() => {
-    (category ? overfin.genres(undefined, id) : overfin.genres(id)).then((all) => (genres = all), () => {});
+    // Only the answer for the one shown now: the page made with no ID
+    // (the categories not read yet) asked for every genre, maybe
+    // answered after the category's own.
+    const asked = id;
+    (category ? overfin.genres(undefined, asked) : overfin.genres(asked)).then((all) => {
+      if (asked === id) genres = all;
+    }, () => {});
   });
 
   /** change goes to this library with one choice changed (a new shuffle). */
@@ -89,6 +95,9 @@
     if (name === 'sort') rememberSort(profile, value);
     if (value && value !== 'all' && !(name === 'sort' && value === 'name')) next.set(name, value);
     else next.delete(name);
+    // Changed from a category's list: its list still, not its genre rows,
+    // once nothing else is left in the address (a sort back to name).
+    if (category) next.set('view', 'all');
     const q = next.toString();
     go(`${base}${q ? '?' + q : ''}`);
   }
@@ -243,7 +252,7 @@
       <button class="link" type="button" onclick={() => {
         const keep = new URLSearchParams();
         if (sort !== 'name') keep.set('sort', sort);
-        if (params.get('view') === 'all') keep.set('view', 'all');
+        if (category) keep.set('view', 'all');
         go(keep.size ? `${base}?${keep}` : base);
       }}>{t('library.clear')}</button>
     {/if}
