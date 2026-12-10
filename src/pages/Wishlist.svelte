@@ -51,7 +51,11 @@
   // Moving one: shown at once, kept by the server; refused, the list as
   // the server has it (not as it was before the move: a title taken off
   // meanwhile would come back on screen, another move's answer undone).
-  let refusals = 0;
+  // Not when another move is under way or started since: each sends the
+  // whole order on screen, so the server will have that one's, and a read
+  // from before it would put it back as it was.
+  let changes = 0;
+  let moving = 0;
   async function move(i: number, by: number) {
     if (!list) return;
     const before = list.items;
@@ -59,13 +63,17 @@
     const [g] = order.splice(i, 1);
     order.splice(i + by, 0, g);
     list.items = order.flatMap((x) => x.items);
+    changes++;
+    moving++;
     try {
       await overfin.orderWishlist(list.items.map((x) => x.title.id));
     } catch (err) {
-      const read = ++refusals;
-      const now = await overfin.wishlist().catch(() => null);
-      if (read === refusals && list) list.items = now ? now.items : before;
+      const at = changes;
+      const now = moving === 1 ? await overfin.wishlist().catch(() => null) : null;
+      if (moving === 1 && at === changes && list) list.items = now ? now.items : before;
       await notice(explain(err));
+    } finally {
+      moving--;
     }
   }
   // Taking off a film, a season, or a series (all its seasons).
