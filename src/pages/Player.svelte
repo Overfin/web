@@ -19,6 +19,7 @@
   import type { Player, Playback, Segment, Title, TitleSummary } from '../lib/sdk/overfin.js';
   import { channelsName as copyChannels, codecName, nativeControls, nativeVideo, rangeName as copyRange } from '../lib/sdk/overfin.js';
   import { explain, hls, overfin } from '../lib/client';
+  import { dialog } from '../lib/dialog.svelte';
   import { ageText, clock, duration } from '../lib/format';
   import { gapEnd, rangesOf } from '../lib/gap';
   import { i18n, t, type Key } from '../lib/i18n.svelte';
@@ -350,8 +351,10 @@
 
   // The keys, whatever has the focus: caught before anything focused sees
   // them. Other keys go on as usual (Tab, Enter in a menu, Escape).
+  // Not while a dialog is shown over the player (another page's notice
+  // that answered late): its buttons take the keys.
   function key(event: KeyboardEvent) {
-    if (event.ctrlKey || event.metaKey || event.altKey || notice) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || notice || dialog.current) return;
     // A remote's media keys: Stop leaves the player, as Back does.
     const media = mediaKey(event);
     if (media) {
@@ -392,7 +395,7 @@
 
   // A focused button acts on Space's release: that's kept from it too.
   function keyUp(event: KeyboardEvent) {
-    if ((event.key === ' ' || event.key === 'Spacebar') && !notice) {
+    if ((event.key === ' ' || event.key === 'Spacebar') && !notice && !dialog.current) {
       event.preventDefault();
       event.stopPropagation();
     }
