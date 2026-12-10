@@ -30,9 +30,9 @@
 {#if address && session.me?.activeProfile?.owner}
   <div class="notice arrived address" role="status">
     {#if sent}
-      <p>{t('address.sent').replace('{email}', address)}</p>
+      <p>{t('address.sent', { email: address })}</p>
     {:else}
-      <p>{t('address.confirm').replace('{email}', address)}{#if problem}{' '}{problem}{/if}</p>
+      <p>{t('address.confirm', { email: address })}{#if problem}{' '}{problem}{/if}</p>
       <button onclick={send}>{t('address.send')}</button>
     {/if}
   </div>
