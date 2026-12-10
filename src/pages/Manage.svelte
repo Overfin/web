@@ -53,6 +53,7 @@
       ]);
       if (me?.owner) session.kidsNeedLimits = all.some((p) => p.ageNeeded);
       loaded = { profiles: me?.owner ? all : all.filter((p) => p.id === me?.id), sessions, tags };
+      error = undefined; // an earlier reload's failure is over
     } catch (err) {
       error = err;
     }
