@@ -82,8 +82,12 @@
     // Its home rows and slideshow, kept in this tab, go: they may show
     // titles its new limits leave out.
     forgetHome(p.id);
-    // The menu's categories, when this profile's own changed.
-    if (p.id === session.me?.activeProfile?.id) loadCategories();
+    // The menu's categories, when this profile's own changed, and who's
+    // here (the header shows its name).
+    if (p.id === session.me?.activeProfile?.id) {
+      loadCategories();
+      session.me = await overfin.me().catch(() => session.me);
+    }
     await load();
     return true;
   }
