@@ -65,16 +65,20 @@
     list.items = order.flatMap((x) => x.items);
     changes++;
     moving++;
+    let refused: unknown;
     try {
       await overfin.orderWishlist(list.items.map((x) => x.title.id));
     } catch (err) {
+      refused = err;
       const at = changes;
       const now = moving === 1 ? await overfin.wishlist().catch(() => null) : null;
       if (moving === 1 && at === changes && list) list.items = now ? now.items : before;
-      await notice(explain(err));
     } finally {
       moving--;
     }
+    // Said once this move is over: a notice still open doesn't count it
+    // as under way (another refused meanwhile would skip its reread).
+    if (refused !== undefined) await notice(explain(refused));
   }
   // Taking off a film, a season, or a series (all its seasons).
   async function remove(id: string, gone: (w: Wish) => boolean) {
