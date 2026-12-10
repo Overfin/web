@@ -9,6 +9,7 @@
   import { go } from '../lib/router.svelte';
   import { mayAddProfile, picked, refresh, session, setPicked } from '../lib/session.svelte';
   import { forgetTabState } from '../lib/tabstate';
+  import { tellArrived } from '../lib/wishlist.svelte';
   import Modal from '../components/Modal.svelte';
   import NewProfile from '../components/NewProfile.svelte';
   import PageError from '../components/PageError.svelte';
@@ -62,6 +63,8 @@
         return;
       }
       go('/');
+      // Its wishes arrived since it was last told, now that it's this one.
+      tellArrived(false);
     } catch (err) {
       if (isError(err, 'step-up-required') && err.problem.stepUpUrl) {
         sessionStorage.setItem(switchKey, p.id);

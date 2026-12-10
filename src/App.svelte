@@ -93,7 +93,10 @@
       return;
     }
     phase = { kind: 'ready' };
-    if (session.me.activeProfile && where !== 'play' && where !== 'profiles') tellArrived(where === 'wishlist');
+    // Not before a profile is chosen here: they'd be the browser's last
+    // profile's, told to whoever picks (and marked told). Profiles tells
+    // the one chosen.
+    if (session.me.activeProfile && where !== 'play' && where !== 'profiles' && !choosing()) tellArrived(where === 'wishlist');
   }
   start();
 
