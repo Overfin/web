@@ -48,7 +48,10 @@
     return out;
   });
 
-  // Moving one: shown at once, kept by the server, put back if it refuses.
+  // Moving one: shown at once, kept by the server; refused, the list as
+  // the server has it (not as it was before the move: a title taken off
+  // meanwhile would come back on screen, another move's answer undone).
+  let refusals = 0;
   async function move(i: number, by: number) {
     if (!list) return;
     const before = list.items;
@@ -59,7 +62,9 @@
     try {
       await overfin.orderWishlist(list.items.map((x) => x.title.id));
     } catch (err) {
-      list.items = before;
+      const read = ++refusals;
+      const now = await overfin.wishlist().catch(() => null);
+      if (read === refusals && list) list.items = now ? now.items : before;
       await notice(explain(err));
     }
   }
