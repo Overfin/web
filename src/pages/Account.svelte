@@ -51,9 +51,15 @@
   let languages = $state<{ tag: string; name: string }[]>([]);
   overfin.languages().then((r) => (languages = r.languages)).catch(() => {});
 
+  // Each select's latest change: only that one's failure puts it back
+  // (a later pick may still be on its way, and be saved).
+  const asked = { audioLanguage: 0, subtitleLanguage: 0 };
+
   async function saveTracks(change: { audioLanguage?: string; subtitleLanguage?: string }) {
     if (!profile) return;
     message = '';
+    const audio = 'audioLanguage' in change ? ++asked.audioLanguage : -1;
+    const subtitles = 'subtitleLanguage' in change ? ++asked.subtitleLanguage : -1;
     try {
       const changed = await overfin.updateProfile(profile.id, change);
       if (session.me) session.me.activeProfile = changed;
@@ -61,8 +67,8 @@
       message = explain(err);
       // Not saved: the select shows what playback still goes by.
       const kept = session.me?.activeProfile ?? profile;
-      if ('audioLanguage' in change) audioLanguage = kept.audioLanguage ?? '';
-      if ('subtitleLanguage' in change) subtitleLanguage = kept.subtitleLanguage ?? '';
+      if (audio === asked.audioLanguage) audioLanguage = kept.audioLanguage ?? '';
+      if (subtitles === asked.subtitleLanguage) subtitleLanguage = kept.subtitleLanguage ?? '';
     }
   }
 
