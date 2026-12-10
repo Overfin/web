@@ -150,6 +150,9 @@
     if (me.owner && f.name.trim() !== p.name) change.name = f.name.trim();
     if (p.kind !== 'kids' && (me.owner || p.id === me.id) && f.kidsTitles !== !!p.kidsTitles) change.kidsTitles = f.kidsTitles ? true : null;
     if (me.owner && !p.owner && JSON.stringify(limitsOf(f)) !== JSON.stringify(limitsNow(p))) Object.assign(change, limitsOf(f));
+    // The rest first: with the PIN asked and not given, nothing is saved,
+    // wishing neither.
+    if (Object.keys(change).length && !(await act(p, (pin) => overfin.updateProfile(p.id, pin ? { ...change, pin } : change), (m) => (f.message = m)))) return;
     // Wishing, on its own.
     if (f.wishing !== null && f.wishing !== f.wishingWas) {
       try {
@@ -160,11 +163,7 @@
         return;
       }
     }
-    if (!Object.keys(change).length) {
-      editing = null;
-      return;
-    }
-    if (await act(p, (pin) => overfin.updateProfile(p.id, pin ? { ...change, pin } : change), (m) => (f.message = m))) editing = null;
+    editing = null;
   }
 
   // The PIN, on its own: setting one on someone else's profile needs the
