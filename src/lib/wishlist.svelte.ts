@@ -9,6 +9,9 @@ import { session } from './session.svelte';
 export const wishes = $state<{ ids: Record<string, true>; loaded: boolean; on: boolean }>({ ids: {}, loaded: false, on: true });
 
 let loading: Promise<void> | null = null;
+// The wishes made or taken back here, in order: a read sent before one
+// answers with the list from before it, which they're put back over.
+let edits: { id: string; on: boolean }[] = [];
 // The profile they were read for: another one reads its own.
 let loadedFor = '';
 
@@ -26,9 +29,16 @@ export function loadWishes(fresh = false): Promise<void> {
     wishes.on = true;
   }
   loadedFor = profile;
+  const from = edits.length;
   const reading: Promise<void> = overfin.wishlist().then((w) => {
     if (loading !== reading) return; // forgotten, or read again, since
-    wishes.ids = Object.fromEntries(w.items.map((i) => [i.title.id, true as const]));
+    const ids: Record<string, true> = Object.fromEntries(w.items.map((i) => [i.title.id, true as const]));
+    for (const e of edits.slice(from)) {
+      if (e.on) ids[e.id] = true;
+      else delete ids[e.id];
+    }
+    edits = [];
+    wishes.ids = ids;
     wishes.on = w.on;
     wishes.loaded = true;
   }, () => {
@@ -44,6 +54,7 @@ export function loadWishes(fresh = false): Promise<void> {
 export function forgetWishes() {
   loading = null;
   loadedFor = '';
+  edits = [];
   wishes.ids = {};
   wishes.loaded = false;
   wishes.on = true;
@@ -104,6 +115,7 @@ export async function toggleWish(x: TitleSummary): Promise<void> {
       await overfin.addToWishlist(x.id);
       wishes.ids[x.id] = true;
     }
+    if (loading) edits.push({ id: x.id, on: !on });
   } catch (err) {
     await notice(explain(err));
   }
