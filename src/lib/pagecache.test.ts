@@ -59,6 +59,27 @@ describe('page cache', () => {
     expect(read).toHaveBeenCalledTimes(1);
   });
 
+  it('reads an old answer again when a background read never answers', async () => {
+    const k = key();
+    await cached(k, async () => 1);
+    vi.setSystemTime(Date.now() + 6 * 60_000);
+    let late!: (v: number) => void;
+    expect(await cached(k, () => new Promise<number>((resolve) => (late = resolve)))).toBe(1);
+    const read = vi.fn(async () => 2);
+    vi.setSystemTime(Date.now() + 10_000);
+    expect(await cached(k, read)).toBe(1);
+    expect(read).toHaveBeenCalledTimes(0);
+    vi.setSystemTime(Date.now() + 30_000);
+    expect(await cached(k, read)).toBe(1);
+    expect(read).toHaveBeenCalledTimes(1);
+    await settle();
+    expect(await cached(k, read)).toBe(2);
+    // The stuck one answering at last doesn't put an older answer back.
+    late(0);
+    await settle();
+    expect(await cached(k, read)).toBe(2);
+  });
+
   it('reads again before showing after a playback or a mark', async () => {
     const k = key();
     let value = 1;

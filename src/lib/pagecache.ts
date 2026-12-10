@@ -8,6 +8,10 @@
 
 /** fresh is how long a kept answer is used as it is. */
 const fresh = 5 * 60_000;
+/** stuck is how long a background read is waited for before another
+ * goes: requests have no time limit, and one that never answers mustn't
+ * hold the answer old for good. */
+const stuck = 30_000;
 /** most is how many answers are kept; the least recently used go first. */
 const most = 40;
 
@@ -15,8 +19,9 @@ interface Entry {
   at: number;
   value: Promise<unknown>;
   done: boolean;
-  /** refreshing: read again in the background, on its way. */
-  refreshing?: boolean;
+  /** refreshing: when a read again in the background left, on its way
+   * still (0: none). */
+  refreshing?: number;
 }
 
 const entries = new Map<string, Entry>();
@@ -43,14 +48,16 @@ export function cached<T>(key: string, read: () => Promise<T>): Promise<T> {
     entries.set(key, entry); // the most recently used
     if (!entry.done || Date.now() - entry.at <= fresh) return entry.value as Promise<T>;
     // Once at a time: a page asking again meanwhile gets the old answer.
-    if (entry.refreshing) return entry.value as Promise<T>;
-    entry.refreshing = true;
+    if (entry.refreshing && Date.now() - entry.refreshing < stuck) return entry.value as Promise<T>;
+    entry.refreshing = Date.now();
     // Kept as of when it was asked: a change meanwhile makes it old.
     const at = Date.now();
     const gen = generation;
     read().then(
-      (value) => gen === generation && keep(key, Promise.resolve(value), at),
-      () => (entry.refreshing = false),
+      // Only over the answer it was to replace: one that answered after a
+      // later read (gone past stuck) is older than that one's.
+      (value) => gen === generation && entries.get(key) === entry && keep(key, Promise.resolve(value), at),
+      () => (entry.refreshing = 0),
     );
     return entry.value as Promise<T>;
   }
