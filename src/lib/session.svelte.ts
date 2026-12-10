@@ -14,35 +14,57 @@ export const session = $state<{
   kidsNeedLimits: false,
 });
 
+// The latest reads: only their answers apply (one asked before a profile
+// switch, or a failure answered after a retry's success, doesn't).
+let librariesRead: Promise<void> | undefined;
+let librariesReads = 0;
+let categoriesRead: Promise<void> | undefined;
+let categoriesReads = 0;
+
 /** loadLibraries reads the libraries the profile sees; failed, none, and
- * why (librariesError). */
-export async function loadLibraries() {
-  try {
-    session.libraries = await overfin.libraries();
-    session.librariesError = undefined;
-  } catch (err) {
-    session.libraries = [];
-    session.librariesError = err;
-  }
+ * why (librariesError). One overtaken by a later read ends with it. */
+export function loadLibraries(): Promise<void> {
+  const n = ++librariesReads;
+  const read: Promise<void> = (async () => {
+    let libraries: Library[] = [];
+    let error: unknown;
+    try {
+      libraries = await overfin.libraries();
+    } catch (err) {
+      error = err;
+    }
+    if (n !== librariesReads) return librariesRead;
+    session.libraries = libraries;
+    session.librariesError = error;
+  })();
+  librariesRead = read;
+  return read;
 }
 
 /** loadCategories reads what the menu shows: the operator's categories,
  * whether the libraries show (a server before 0.6 has no categories, and
  * shows them), and the collections the profile has films of (none before
  * 0.7: the menu leaves them out). */
-export async function loadCategories() {
-  session.categoriesError = undefined;
-  const [c, collections] = await Promise.all([
-    // A server before 0.6 has none (not found); another failure is kept.
-    overfin.categories().catch((err) => {
-      if (!(err instanceof OverfinError && err.status === 404)) session.categoriesError = err;
-      return { items: [], libraries: true };
-    }),
-    overfin.collections().catch(() => []),
-  ]);
-  session.categories = c.items;
-  session.librariesShown = c.libraries || !c.items.length;
-  session.collections = collections;
+export function loadCategories(): Promise<void> {
+  const n = ++categoriesReads;
+  const read: Promise<void> = (async () => {
+    let error: unknown;
+    const [c, collections] = await Promise.all([
+      // A server before 0.6 has none (not found); another failure is kept.
+      overfin.categories().catch((err) => {
+        if (!(err instanceof OverfinError && err.status === 404)) error = err;
+        return { items: [], libraries: true };
+      }),
+      overfin.collections().catch(() => []),
+    ]);
+    if (n !== categoriesReads) return categoriesRead;
+    session.categories = c.items;
+    session.librariesShown = c.libraries || !c.items.length;
+    session.collections = collections;
+    session.categoriesError = error;
+  })();
+  categoriesRead = read;
+  return read;
 }
 
 /** offersDiscovery says whether the server offers discovery (with TMDB):
