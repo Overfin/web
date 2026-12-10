@@ -59,6 +59,10 @@
       if (session.me) session.me.activeProfile = changed;
     } catch (err) {
       message = explain(err);
+      // Not saved: the select shows what playback still goes by.
+      const kept = session.me?.activeProfile ?? profile;
+      if ('audioLanguage' in change) audioLanguage = kept.audioLanguage ?? '';
+      if ('subtitleLanguage' in change) subtitleLanguage = kept.subtitleLanguage ?? '';
     }
   }
 
