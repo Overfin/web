@@ -226,7 +226,15 @@
     if (playOn === null) playOn = !!video && !video.paused;
     const run = ++changes;
     const v = video;
-    Promise.resolve(change()).catch(() => {}); // the player shows its own failure
+    const before = player?.playback ?? null;
+    Promise.resolve(change()).then(
+      // The same playback: switched in place (an audio track of the file
+      // playing), no new stream, so no canplay to wait for.
+      (now) => {
+        if (run === changes && before && now === before) playOn = null;
+      },
+      () => {}, // the player shows its own failure
+    );
     v?.addEventListener('canplay', function ready() {
       v.removeEventListener('canplay', ready);
       if (run !== changes) return; // a newer pick's stream: that one decides
@@ -330,6 +338,12 @@
   }
   $effect(() => {
     if (onTV && !shown) letGo();
+  });
+  // A notice on a TV takes the focus: the remote's OK presses its first
+  // button (Continue here, or Back), not a control hidden under it.
+  let noticeBox = $state<HTMLElement>();
+  $effect(() => {
+    if (onTV && notice && noticeBox) noticeBox.querySelector('button')?.focus({ preventScroll: true });
   });
 
   // The keys, whatever has the focus: caught before anything focused sees
@@ -1136,7 +1150,7 @@
   </div>
 
   {#if notice}
-    <div class="notice">
+    <div class="notice" bind:this={noticeBox}>
       <div>
         <p>{notice.text}</p>
         <div class="actions">
