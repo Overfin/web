@@ -4,7 +4,8 @@
      operator's home categories, and in each library while the menu shows
      them (films and series only). -->
 <script lang="ts">
-  import { overfin } from '../lib/client';
+  import { explain, overfin } from '../lib/client';
+  import { notice } from '../lib/dialog.svelte';
   import { t } from '../lib/i18n.svelte';
   import { homeChanged, keepHome, keptHome } from '../lib/homecache';
   import { homeAvailability, loadHome, type HomeData } from '../lib/homeload';
@@ -71,9 +72,10 @@
         await overfin.setNotInterested(item.id, false);
         homeChanged(); // again: a read meanwhile had it as it was
         await read();
-      } catch {
+      } catch (err) {
         // Still not interested, as the server says: out again.
         unwanted = [...unwanted, item.id];
+        await notice(explain(err));
       }
     };
     try {
@@ -81,8 +83,9 @@
       homeChanged(); // again: a read meanwhile had it as it was
       prune(item.id);
       offerUndo(t('item.notInterestedDone', { name: item.name }), back);
-    } catch {
+    } catch (err) {
       unwanted = unwanted.filter((id) => id !== item.id);
+      await notice(explain(err));
     }
   }
 
@@ -95,8 +98,9 @@
       await overfin.forgetProgress(item.id);
       homeChanged(); // again: a read meanwhile had it as it was
       prune(item.id);
-    } catch {
+    } catch (err) {
       removed = removed.filter((id) => id !== item.id);
+      await notice(explain(err));
     }
   }
 </script>

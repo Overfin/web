@@ -16,8 +16,13 @@
 
   // All of them at once, page after page: a profile has a few dozen.
   async function load() {
+    // A favorite added meanwhile shifts the pages: one already read comes
+    // again (a key twice stops the list).
     const all: TitleSummary[] = [];
-    for await (const page of overfin.pages({ kind: ['movie', 'series'], favorite: true, sort: 'name', limit: 100 })) all.push(...page.items);
+    const shown = new Set<string>();
+    for await (const page of overfin.pages({ kind: ['movie', 'series'], favorite: true, sort: 'name', limit: 100 })) {
+      for (const item of page.items) if (!shown.has(item.id)) { shown.add(item.id); all.push(item); }
+    }
     items = all;
   }
   load().catch((err) => (error = err));

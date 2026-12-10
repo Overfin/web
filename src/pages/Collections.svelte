@@ -7,14 +7,13 @@
   import { loaded } from '../lib/loaded';
   import { collectionPath } from '../lib/paths';
   import { t } from '../lib/i18n.svelte';
-  import { session } from '../lib/session.svelte';
+  import { loadCollections, session } from '../lib/session.svelte';
   import PageError from '../components/PageError.svelte';
 
   // Read: done, or the failure; "none yet" only once it said so.
   let read = $state(false);
   let error = $state<unknown>();
-  overfin.collections().then((all) => {
-    session.collections = all;
+  loadCollections().then(() => {
     read = true;
   }, (err) => {
     error = err;

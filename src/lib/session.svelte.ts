@@ -67,6 +67,15 @@ export function loadCategories(): Promise<void> {
   return read;
 }
 
+/** loadCollections reads the profile's collections again (the Collections
+ * page). A menu read started meanwhile (another profile chosen) has the last
+ * word: this answer may be the profile's before. */
+export async function loadCollections(): Promise<void> {
+  const n = categoriesReads;
+  const all = await overfin.collections();
+  if (n === categoriesReads) session.collections = all;
+}
+
 /** offersDiscovery says whether the server offers discovery (with TMDB):
  * /me says so; a server before 0.5 is asked. */
 export async function offersDiscovery(): Promise<boolean> {
