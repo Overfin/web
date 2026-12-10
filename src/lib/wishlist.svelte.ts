@@ -18,10 +18,14 @@ export function loadWishes(fresh = false): Promise<void> {
   const profile = session.me?.activeProfile?.id ?? '';
   if (!session.wishes || !profile) return Promise.resolve();
   if (loading && loadedFor === profile && !fresh) return loading;
+  // Another profile's: forgotten at once. The same profile's read again
+  // keeps what it had until the answer (a failure then leaves it as it was).
+  if (loadedFor !== profile) {
+    wishes.ids = {};
+    wishes.loaded = false; // the previous profile's no longer
+    wishes.on = true;
+  }
   loadedFor = profile;
-  wishes.ids = {};
-  wishes.loaded = false; // the previous profile's no longer
-  wishes.on = true;
   const reading: Promise<void> = overfin.wishlist().then((w) => {
     if (loading !== reading) return; // forgotten, or read again, since
     wishes.ids = Object.fromEntries(w.items.map((i) => [i.title.id, true as const]));
