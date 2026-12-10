@@ -56,6 +56,7 @@
       asked++; // a search still on its way is no longer wanted
       searching = false;
       results = null;
+      error = '';
       return;
     }
     const mine = ++asked;
