@@ -6,7 +6,7 @@
   import type { Profile, Session } from '../lib/sdk/overfin.js';
   import { explain, overfin } from '../lib/client';
   import { confirmed } from '../lib/confirmed';
-  import { confirm } from '../lib/dialog.svelte';
+  import { confirm, notice } from '../lib/dialog.svelte';
   import { forgetHome } from '../lib/homecache';
   import { i18n, t, tn } from '../lib/i18n.svelte';
   import { replace } from '../lib/router.svelte';
@@ -44,18 +44,28 @@
 
   let loaded = $state<{ profiles: Profile[]; sessions: Session[]; tags: string[] } | null>(null);
   let error = $state<unknown>();
+  // Counts the reads: only the latest one's answer applies (two devices
+  // signed out in a row: the first one's reload mustn't show the second
+  // still signed in).
+  let reads = 0;
   async function load() {
+    const read = ++reads;
     try {
       const [all, sessions, tags] = await Promise.all([
         overfin.profiles(),
         overfin.sessions(),
         me?.owner ? overfin.tags() : Promise.resolve<string[]>([]),
       ]);
+      if (read !== reads) return;
       if (me?.owner) session.kidsNeedLimits = all.some((p) => p.ageNeeded);
       loaded = { profiles: me?.owner ? all : all.filter((p) => p.id === me?.id), sessions, tags };
       error = undefined; // an earlier reload's failure is over
     } catch (err) {
-      error = err;
+      if (read !== reads) return;
+      // A reload after a change failed: the list stays, the failure said;
+      // the page in its place only when there's nothing to show.
+      if (loaded) await notice(explain(err));
+      else error = err;
     }
   }
   load();
