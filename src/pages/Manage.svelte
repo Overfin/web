@@ -32,6 +32,9 @@
     // wishing: whether it may add to its wishlist (null until read);
     // wishingWas, as it was.
     wishing: boolean | null; wishingWas: boolean | null;
+    // saved: the change already saved, wishing's failing after it: Save
+    // again doesn't send it (nor ask the PIN) a second time.
+    saved?: string;
   }
   let editing = $state<Profile | null>(null);
   let form = $state<Form | null>(null);
@@ -152,7 +155,11 @@
     if (me.owner && !p.owner && JSON.stringify(limitsOf(f)) !== JSON.stringify(limitsNow(p))) Object.assign(change, limitsOf(f));
     // The rest first: with the PIN asked and not given, nothing is saved,
     // wishing neither.
-    if (Object.keys(change).length && !(await act(p, (pin) => overfin.updateProfile(p.id, pin ? { ...change, pin } : change), (m) => (f.message = m)))) return;
+    const key = JSON.stringify(change);
+    if (Object.keys(change).length && key !== f.saved) {
+      if (!(await act(p, (pin) => overfin.updateProfile(p.id, pin ? { ...change, pin } : change), (m) => (f.message = m)))) return;
+      f.saved = key;
+    }
     // Wishing, on its own.
     if (f.wishing !== null && f.wishing !== f.wishingWas) {
       try {
