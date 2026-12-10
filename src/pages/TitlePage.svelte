@@ -16,7 +16,7 @@
   import { backdropOf } from '../lib/backdrop.svelte';
   import { collectionPath, correct, personPath, titleIdOf, titlePath, titlePathOf } from '../lib/paths';
   import { ageText, clock, day, duration, languageIn, pictureText, regionName, shortList, trackLabel } from '../lib/format';
-  import { date, i18n, listParts, num, t, timeOfDay, tn, type Key } from '../lib/i18n.svelte';
+  import { i18n, listParts, num, t, timeOfDay, tn, type Key } from '../lib/i18n.svelte';
   import { notice } from '../lib/dialog.svelte';
   import { play } from '../lib/play';
   import { score } from '../lib/score';
@@ -276,7 +276,7 @@
           {#if title.kind === 'episode' && title.seasonNumber !== undefined && title.episodeNumber !== undefined}
             <span>{t('item.seasonEpisodeShort', { season: title.seasonNumber, episode: title.episodeNumber })}</span>
           {/if}
-          {#if title.airDate}<span>{date(title.airDate)}</span>
+          {#if title.airDate}<span>{day(title.airDate, 'medium')}</span>
           {:else if title.year}<span>{title.year}</span>{/if}
           {#if ageText(title.age)}<span class="age">{ageText(title.age)}</span>{/if}
           {#if score(title)}{@const s = score(title)!}
@@ -504,7 +504,7 @@
             </div>
           </div>
           <div class="muted small">
-            {#if e.airDate}{date(e.airDate)}{/if}
+            {#if e.airDate}{day(e.airDate, 'medium')}{/if}
             {#if e.durationMs} · {duration(e.durationMs)}{/if}
             {#if e.availability === 'missing'}<span class="chip unavailable">{t('title.unavailable')}</span>{/if}
           </div>

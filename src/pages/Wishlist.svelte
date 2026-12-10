@@ -7,6 +7,7 @@
   import { sizes, srcset } from '../lib/images';
   import { explain, overfin } from '../lib/client';
   import { notice } from '../lib/dialog.svelte';
+  import { day as dayOf } from '../lib/format';
   import { date, t } from '../lib/i18n.svelte';
   import { loaded } from '../lib/loaded';
   import { titlePathOf } from '../lib/paths';
@@ -19,13 +20,14 @@
   let error = $state<unknown>();
   overfin.wishlist().then((w) => (list = w), (err) => (error = err));
 
-  const day = (iso: string) => date(iso);
+  // A date alone (YYYY-MM-DD): that day wherever one is (day()).
+  const day = (iso: string) => dayOf(iso, 'medium');
   function stateText(w: Wish): string {
     switch (w.state) {
       case 'unreleased':
         return w.releaseDate ? t('wish.state.unreleasedOn', { date: day(w.releaseDate) }) : t('wish.state.unreleased');
       case 'notFound':
-        return w.nextTry ? t('wish.state.notFoundUntil', { date: day(w.nextTry) }) : t('wish.state.notFound');
+        return w.nextTry ? t('wish.state.notFoundUntil', { date: date(w.nextTry) }) : t('wish.state.notFound');
       case 'downloading':
         return t('wish.state.downloading');
     }
