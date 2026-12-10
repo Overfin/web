@@ -34,6 +34,31 @@ describe('page cache', () => {
     expect(await cached(k, read)).toBe(2);
   });
 
+  it('reads an old answer again once at a time', async () => {
+    const k = key();
+    await cached(k, async () => 1);
+    vi.setSystemTime(Date.now() + 6 * 60_000);
+    let answer!: (v: number) => void;
+    const read = vi.fn(() => new Promise<number>((resolve) => (answer = resolve)));
+    expect(await cached(k, read)).toBe(1);
+    expect(await cached(k, read)).toBe(1);
+    expect(read).toHaveBeenCalledTimes(1);
+    answer(2);
+    await settle();
+    expect(await cached(k, read)).toBe(2);
+  });
+
+  it('reads an old answer again after a background read failed', async () => {
+    const k = key();
+    await cached(k, async () => 1);
+    vi.setSystemTime(Date.now() + 6 * 60_000);
+    expect(await cached(k, async () => Promise.reject(new Error('offline')))).toBe(1);
+    await settle();
+    const read = vi.fn(async () => 2);
+    expect(await cached(k, read)).toBe(1);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
   it('reads again before showing after a playback or a mark', async () => {
     const k = key();
     let value = 1;

@@ -15,6 +15,8 @@ interface Entry {
   at: number;
   value: Promise<unknown>;
   done: boolean;
+  /** refreshing: read again in the background, on its way. */
+  refreshing?: boolean;
 }
 
 const entries = new Map<string, Entry>();
@@ -40,10 +42,16 @@ export function cached<T>(key: string, read: () => Promise<T>): Promise<T> {
     entries.delete(key);
     entries.set(key, entry); // the most recently used
     if (!entry.done || Date.now() - entry.at <= fresh) return entry.value as Promise<T>;
+    // Once at a time: a page asking again meanwhile gets the old answer.
+    if (entry.refreshing) return entry.value as Promise<T>;
+    entry.refreshing = true;
     // Kept as of when it was asked: a change meanwhile makes it old.
     const at = Date.now();
     const gen = generation;
-    read().then((value) => gen === generation && keep(key, Promise.resolve(value), at), () => {});
+    read().then(
+      (value) => gen === generation && keep(key, Promise.resolve(value), at),
+      () => (entry.refreshing = false),
+    );
     return entry.value as Promise<T>;
   }
   const value = read();
