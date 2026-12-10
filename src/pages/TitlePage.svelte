@@ -453,7 +453,9 @@
   {#await title.kind === 'season' ? Promise.resolve(title) : seasonID ? titleOf(seasonID) : Promise.resolve(null)}
     {#if title.kind === 'series'}<Skeleton kind="list" />{/if}
   {:then season}
-  {#if season?.episodes?.length}
+  <!-- A season with no episodes listed yet (announced) still has its
+       heading and its wish button on a series' page. -->
+  {#if season && (season.episodes?.length || title.kind === 'series')}
     {#if title.kind === 'series'}
       <div class="season-head" use:revealed>
         <h2>{seasonName(season)}{#if availabilityText(season)} <span class="muted small">· {availabilityText(season)}</span>{/if}</h2>
@@ -475,6 +477,7 @@
         </button>
       {/if}
     {/if}
+    {#if season.episodes?.length}
     <ol class="episodes">
       {#each season.episodes as e (e.id)}
         {@const seen = episodeMarks[e.id] ?? e.userState?.played ?? false}
@@ -536,6 +539,7 @@
         </li>
       {/each}
     </ol>
+    {/if}
   {/if}
   {:catch error}
     <PageError {error} />
