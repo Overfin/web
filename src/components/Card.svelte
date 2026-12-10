@@ -10,7 +10,8 @@
   import { leavingText } from '../lib/leaving';
   import type { TitleSummary } from '../lib/sdk/overfin.js';
   import { sizes, srcset } from '../lib/images';
-  import { overfin } from '../lib/client';
+  import { explain, overfin } from '../lib/client';
+  import { notice } from '../lib/dialog.svelte';
   import { loaded } from '../lib/loaded';
   import { num, t } from '../lib/i18n.svelte';
   import { play } from '../lib/play';
@@ -41,8 +42,15 @@
       play(item.id, position);
       return;
     }
-    const up = await overfin.upNext(item.id).catch(() => null);
-    if (up) play(up.title.id, up.positionMs);
+    // Nothing to play, or no answer: said, as the title page's buttons do.
+    let up;
+    try {
+      up = await overfin.upNext(item.id);
+    } catch (err) {
+      await notice(explain(err));
+      return;
+    }
+    play(up.title.id, up.positionMs);
   }
   // The wishlist, for a film or a season (a series' are on its page).
   loadWishes();
