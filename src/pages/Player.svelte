@@ -336,8 +336,10 @@
     event.preventDefault();
     event.stopPropagation();
   }
+  // The controls hiding let go of their focus only: the up-next box and
+  // Skip stay on screen, and keep it (OK presses them, not play/pause).
   $effect(() => {
-    if (onTV && !shown) letGo();
+    if (onTV && !shown && controls?.contains(document.activeElement)) letGo();
   });
   // A notice on a TV takes the focus: the remote's OK presses its first
   // button (Continue here, or Back), not a control hidden under it.
@@ -639,8 +641,9 @@
   $effect(() => {
     if (!session) return;
     const actions: [MediaSessionAction, MediaSessionActionHandler | null][] = [
-      ['play', () => { if (video?.paused) togglePlay(); }],
-      ['pause', () => { if (video && !video.paused) togglePlay(); }],
+      // As the keys do: a stream being switched counts as playing on.
+      ['play', () => setPlaying(true)],
+      ['pause', () => setPlaying(false)],
       ['seekbackward', (d) => jump(-(d.seekOffset || 10))],
       ['seekforward', (d) => jump(d.seekOffset || 10)],
       ['seekto', (d) => { if (d.seekTime !== undefined) seekTo(d.seekTime * 1000); }],
@@ -784,10 +787,11 @@
     try {
       // Playing takes the whole ID.
       if (id.startsWith('title_episode_tmdb_')) await titled;
+      const Hls = await hls(); // its first load can take a while on a TV
       if (left) return; // left meanwhile: nothing started, and the next one's start stays its own
       player = await overfin.play(video, fullId, {
         startMs: takeStart(),
-        Hls: await hls(),
+        Hls,
         // The site's language, when the video has it (and the profile
         // prefers it).
         audioLanguage: i18n.locale,
@@ -806,10 +810,15 @@
           // Once the player is there, it says (null: none chosen).
           subtitles = player ? (player.subtitleTrack ?? '') : (pb.subtitleTrack ?? '');
         },
+        // A restart's load stops the video without a pause event: told so
+        // here, the controls stay, the up-next countdown stops, and on a TV
+        // the notice keeps the focus.
         onTakenOver(device) {
+          paused = true;
           notice = { text: t('player.takenOver', { device: device || t('player.anotherDevice') }), takenOver: true };
         },
         onError(err) {
+          paused = true;
           notice = { text: explain(err), takenOver: false };
           playOn = null; // a pick's stream that never came: nothing waits for it
         },
@@ -1150,9 +1159,9 @@
   </div>
 
   {#if notice}
-    <div class="notice" bind:this={noticeBox}>
+    <div class="notice" role="alertdialog" aria-modal="true" aria-describedby="player-notice" bind:this={noticeBox}>
       <div>
-        <p>{notice.text}</p>
+        <p id="player-notice">{notice.text}</p>
         <div class="actions">
           {#if notice.takenOver}
             <button class="primary" onclick={() => player?.continueHere()}>{t('player.continueHere')}</button>
