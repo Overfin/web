@@ -17,6 +17,7 @@
   import { collectionPath, correct, personPath, titleIdOf, titlePath, titlePathOf } from '../lib/paths';
   import { ageText, clock, day, duration, languageIn, pictureText, regionName, shortList, trackLabel } from '../lib/format';
   import { i18n, listParts, num, t, timeOfDay, tn, type Key } from '../lib/i18n.svelte';
+  import { onTV } from '../lib/tv';
   import { notice } from '../lib/dialog.svelte';
   import { play } from '../lib/play';
   import { score } from '../lib/score';
@@ -477,7 +478,9 @@
       {#each season.episodes as e (e.id)}
         {@const seen = episodeMarks[e.id] ?? e.userState?.played ?? false}
         {@const at = e.userState?.positionMs ?? 0}
-        <li class:missing={e.availability === 'missing'}>
+        <!-- On a TV (no Tab), its watched mark and Read more come after
+             its stop along the arrows, as a card's buttons do. -->
+        <li class:missing={e.availability === 'missing'} data-arrows-group>
           <div class="still">
             {#if e.images?.primary}
               <img src={overfin.imageUrl(e.images.primary, 'medium')} srcset={srcset(e.images.primary, 'still')} sizes={sizes.episode} alt="" loading="lazy" use:loaded />
@@ -495,8 +498,8 @@
             <a href={titlePathOf(e)} data-arrows={e.playable ? 'skip' : undefined}><span class="number">{e.episodeNumber}{#if e.episodeEnd}–{e.episodeEnd}{/if}.</span> {e.name}</a>
             <!-- Watched, as on a title's page (no heart: favorites are films
                  and series). -->
-            <div class="marks actions" data-arrows="skip">
-              <button class="toggle" class:on={seen} type="button" aria-pressed={seen}
+            <div class="marks actions" data-arrows={onTV ? undefined : 'skip'}>
+              <button class="toggle" class:on={seen} type="button" aria-pressed={seen} data-arrows={onTV ? 'after' : undefined}
                 aria-label={seen ? t('item.markUnwatched') : t('item.markWatched')} title={seen ? t('item.markUnwatched') : t('item.markWatched')}
                 onclick={() => toggleEpisode(e)}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path class="mark" d="M7.8 12.3l2.8 2.8 5.6-5.8" /></svg>
@@ -515,7 +518,7 @@
               {#each e.parts as part, i (i)}<p><strong>{part.name}</strong>{#if part.overview}<br />{part.overview}{/if}</p>{/each}
             </div>
             {#if longAbout[e.id] || unfolded[e.id]}
-              <button class="link about-toggle" type="button" data-arrows="skip" aria-expanded={!!unfolded[e.id]}
+              <button class="link about-toggle" type="button" data-arrows={onTV ? 'after' : 'skip'} aria-expanded={!!unfolded[e.id]}
                 onclick={() => (unfolded[e.id] = !unfolded[e.id])}>
                 {unfolded[e.id] ? t('common.readLess') : t('common.readMore')}
               </button>
@@ -523,7 +526,7 @@
           {:else if e.overview}
             <p class="about" class:folded={!unfolded[e.id]} use:overflows={(long) => (longAbout[e.id] = long)}>{e.overview}</p>
             {#if longAbout[e.id] || unfolded[e.id]}
-              <button class="link about-toggle" type="button" data-arrows="skip" aria-expanded={!!unfolded[e.id]}
+              <button class="link about-toggle" type="button" data-arrows={onTV ? 'after' : 'skip'} aria-expanded={!!unfolded[e.id]}
                 onclick={() => (unfolded[e.id] = !unfolded[e.id])}>
                 {unfolded[e.id] ? t('common.readLess') : t('common.readMore')}
               </button>
