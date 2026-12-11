@@ -2,7 +2,7 @@
   "name": "overfin-web",
   "private": true,
   "description": "The web client of Overfin",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "engines": {
     "node": ">=22"
