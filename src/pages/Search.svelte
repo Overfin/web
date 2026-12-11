@@ -42,15 +42,20 @@
   // profile on this tab doesn't see them.
   const profile = () => session.me?.activeProfile?.id ?? '';
 
-  async function run(q: string) {
+  // keepWords keeps the words in this tab and the address, in place: one
+  // history entry however much one types (the page isn't drawn again for
+  // it).
+  function keepWords(q: string) {
     try {
       sessionStorage.setItem(saved, JSON.stringify({ profile: profile(), q }));
     } catch {
       // private browsing: nothing kept
     }
-    // The address follows, in place: one history entry however much one
-    // types (the page isn't drawn again for it).
     history.replaceState(history.state, '', searchPath(q));
+  }
+
+  async function run(q: string) {
+    keepWords(q);
     idWaiting = false;
     if (q.trim().length < 2) {
       asked++; // a search still on its way is no longer wanted
@@ -83,6 +88,9 @@
       results = null;
       error = '';
       idWaiting = true;
+      // The address says the ID too: Back from elsewhere shows it, not
+      // the search before it.
+      keepWords(query);
       return;
     }
     timer = setTimeout(() => run(query), 350);
