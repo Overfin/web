@@ -794,7 +794,9 @@
     try {
       // Playing takes the whole ID.
       if (id.startsWith('title_episode_tmdb_')) await titled;
-      const Hls = await hls(); // its first load can take a while on a TV
+      // Not in Overfin's app: its own player plays HLS (its first load
+      // can take a while on a TV).
+      const Hls = videoTag === 'video' ? await hls() : undefined;
       if (left) return; // left meanwhile: nothing started
       player = await overfin.play(video, fullId, {
         startMs,
