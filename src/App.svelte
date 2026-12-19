@@ -35,7 +35,8 @@
   import Profiles from './pages/Profiles.svelte';
   import Wishlist from './pages/Wishlist.svelte';
   import { tellArrived } from './lib/wishlist.svelte';
-  import { loadDownloads } from './lib/downloads.svelte';
+  import { asking, loadDownloads } from './lib/downloads.svelte';
+  import DownloadDialog from './components/DownloadDialog.svelte';
   import Search from './pages/Search.svelte';
   import Setup from './pages/Setup.svelte';
   import TitlePage from './pages/TitlePage.svelte';
@@ -55,6 +56,12 @@
   // choosing: a profile still has to be chosen in this tab ("Who's
   // watching?"): none active, or several and none picked here.
   const choosing = () => !session.me?.activeProfile || (profileCount > 1 && !picked());
+
+  // Going elsewhere closes a download dialog left open.
+  $effect(() => {
+    void router.route;
+    asking.title = null;
+  });
 
   async function start() {
     phase = { kind: 'loading' };
@@ -269,5 +276,7 @@
 {#if route.parts[0] !== 'play'}<SiteFooter tmdb={route.parts.length === 0} />{/if}
 <PageScrollbar />
 <Dialog />
+<!-- A download asked for, in Overfin's app (components/DownloadButton). -->
+{#if asking.title}<DownloadDialog title={asking.title} close={() => (asking.title = null)} />{/if}
 <!-- Not over the player: its controls are along the bottom. -->
 {#if route.parts[0] !== 'play'}<UndoBar />{/if}

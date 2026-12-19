@@ -89,7 +89,7 @@
           <input type="radio" name="download-quality" value={q.key} bind:group={qualityKey} />
           <span>
             {q.delivery === 'file' ? t('download.asItIs') : t('download.converted', { height: q.maxHeight ?? '', rate: mbps(q.maxBitrateKbps ?? 0) })}
-            <span class="muted small"> · {q.delivery === 'file' ? size(q.bytes) : t('download.atMost', { size: size(q.bytes) })}</span>
+            <span class="muted small">{' · ' + (q.delivery === 'file' ? size(q.bytes) : t('download.atMost', { size: size(q.bytes) }))}</span>
           </span>
         </label>
       {/each}
@@ -108,7 +108,7 @@
         <label class="check">
           <input type="checkbox" checked={c.forced || subtitles.includes(c.track.id)} disabled={c.forced}
             onchange={(e) => toggle(c.track.id, e.currentTarget.checked)} />
-          <span>{subtitleLabel(c.track, i18n.locale)}{#if c.forced}<span class="muted small"> · {t('download.forcedAlways')}</span>{/if}</span>
+          <span>{subtitleLabel(c.track, i18n.locale)}{#if c.forced}<span class="muted small">{' · ' + t('download.forcedAlways')}</span>{/if}</span>
         </label>
       {:else}
         <p class="muted small">{t('download.noSubtitles')}</p>

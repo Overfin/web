@@ -10,11 +10,10 @@
   import { notice } from '../lib/dialog.svelte';
   import { explain } from '../lib/client';
   import { titleOf } from '../lib/titlecache';
-  import { canDownload, heldOf, openDownloads, watchHeld } from '../lib/downloads.svelte';
+  import { asking, canDownload, heldOf, openDownloads, watchHeld } from '../lib/downloads.svelte';
   import { session } from '../lib/session.svelte';
   import { heldLabel, heldNow } from '../lib/downloadchoice';
   import ButtonIcon from './ButtonIcon.svelte';
-  import DownloadDialog from './DownloadDialog.svelte';
 
   let { item, icon = false }: { item: TitleSummary; icon?: boolean } = $props();
 
@@ -27,7 +26,6 @@
   const held = $derived(heldOf(item.id));
   const label = $derived(heldLabel(held));
   const text = $derived(label.percent !== undefined ? t(label.key, { percent: label.percent }) : t(label.key));
-  let page = $state<Title | null>(null);
 
   async function act() {
     if (heldNow(held)) {
@@ -36,7 +34,7 @@
     }
     try {
       // The dialog needs the copies and their tracks: an episode's row has none.
-      page = 'copies' in item && (item as Title).copies ? (item as Title) : await titleOf(item.id);
+      asking.title = 'copies' in item && (item as Title).copies ? (item as Title) : await titleOf(item.id);
     } catch (err) {
       await notice(explain(err));
     }
@@ -58,9 +56,6 @@
     <button type="button" onclick={act}>
       <ButtonIcon name={label.key === 'download.done' ? 'downloaded' : 'download'}>{text}</ButtonIcon>
     </button>
-  {/if}
-  {#if page}
-    <DownloadDialog title={page} close={() => (page = null)} />
   {/if}
 {/if}
 

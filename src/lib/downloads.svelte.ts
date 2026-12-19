@@ -3,12 +3,16 @@
 // downloads screen, and shows where each title shown is. All of it only
 // where an app says it downloads and the account's template allows
 // downloads (limits.maxDownloads above 0); in a browser, nothing.
-import type { DownloadsBridge, DownloadsInfo, HeldTitle, Me, PlayerOptions } from './sdk/overfin.js';
+import type { DownloadsBridge, DownloadsInfo, HeldTitle, Me, PlayerOptions, Title } from './sdk/overfin.js';
 import { appDownloads } from './sdk/overfin.js';
 import { session } from './session.svelte';
 
 // held: the watched titles' states, for the profile heldFor.
 export const downloads = $state<{ info: DownloadsInfo | null; held: Record<string, HeldTitle>; heldFor: string }>({ info: null, held: {}, heldFor: '' });
+
+// The title whose download dialog is open (App shows it, over the page:
+// not inside the buttons' row, whose styles would reach it).
+export const asking = $state<{ title: Title | null }>({ title: null });
 
 /** heldOf is where the active profile's download of a title is, if it asked for one. */
 export function heldOf(titleId: string): HeldTitle | undefined {
