@@ -35,6 +35,7 @@
   import Profiles from './pages/Profiles.svelte';
   import Wishlist from './pages/Wishlist.svelte';
   import { tellArrived } from './lib/wishlist.svelte';
+  import { loadDownloads } from './lib/downloads.svelte';
   import Search from './pages/Search.svelte';
   import Setup from './pages/Setup.svelte';
   import TitlePage from './pages/TitlePage.svelte';
@@ -60,6 +61,8 @@
     try {
       session.me = await overfin.me();
       i18n.follow(session.me.language);
+      // In Overfin's app: whether it downloads (in a browser, nothing).
+      loadDownloads();
     } catch (err) {
       if (isError(err, 'account-setup-required')) {
         if (err.problem.language) i18n.follow(err.problem.language);

@@ -28,6 +28,7 @@
   import SeekBar from '../components/SeekBar.svelte';
   import { onTV } from '../lib/tv';
   import { mediaKey } from '../lib/mediakeys';
+  import { storedCopy } from '../lib/downloads.svelte';
 
   let { id }: { id: string } = $props();
   // The title's whole ID: an episode's address carries TMDB's ID of it
@@ -719,6 +720,7 @@
   const deliveryLine = $derived.by(() => {
     const d = playback?.delivery;
     if (!d) return '';
+    if (d.stored) return t(d.kind === 'file' ? 'player.delivery.storedFile' : 'player.delivery.storedConverted');
     const what = d.converts.video && d.converts.audio ? 'player.converts.both' : d.converts.video ? 'player.converts.video'
       : d.converts.audio ? 'player.converts.audio' : '';
     return [t(`player.delivery.${d.kind}` as Key), what ? t(what as Key) : ''].filter(Boolean).join(' · ');
@@ -727,6 +729,7 @@
   const whyLine = $derived.by(() => {
     const d = playback?.delivery;
     if (!d) return '';
+    if (d.stored) return t('player.why.stored');
     const why = t(`player.why.${d.reason}` as Key);
     return d.fallback ? `${why} (${t(`player.failed.${d.fallback}` as Key)})` : why;
   });
@@ -797,10 +800,14 @@
       // Not in Overfin's app: its own player plays HLS (its first load
       // can take a while on a TV).
       const Hls = videoTag === 'video' ? await hls() : undefined;
+      // In Overfin's app, a title the profile downloaded plays from the
+      // device: no stream, its tracks those it holds (lib/downloads).
+      const stored = native ? await storedCopy(fullId) : null;
       if (left) return; // left meanwhile: nothing started
       player = await overfin.play(video, fullId, {
         startMs,
         Hls,
+        stored: stored ?? undefined,
         // The site's language, when the video has it (and the profile
         // prefers it).
         audioLanguage: i18n.locale,
@@ -1016,8 +1023,10 @@
           <dd>{whyLine}</dd>
           {#if playback.delivery.quirks.length}<dt>{t('player.infoQuirks')}</dt><dd>{playback.delivery.quirks.join(', ')}</dd>{/if}
         {/if}
-        <dt>{t('player.quality')}</dt>
-        <dd>{maxBitrate ? mbps(maxBitrate) : t('player.qualityAuto')}</dd>
+        {#if !playback.delivery?.stored}
+          <dt>{t('player.quality')}</dt>
+          <dd>{maxBitrate ? mbps(maxBitrate) : t('player.qualityAuto')}</dd>
+        {/if}
       </dl>
     </div>
   {/if}
@@ -1140,11 +1149,14 @@
         </button>
         {#if menu === 'settings'}
           <div class="tracks" role="dialog" aria-label={t('player.settings')}>
-            <h3>{t('player.quality')}</h3>
-            <button class="choice" class:chosen={!maxBitrate} onclick={() => chooseQuality(0)}>{t('player.qualityAuto')}</button>
-            {#each offered as kbps (kbps)}
-              <button class="choice" class:chosen={maxBitrate === kbps} onclick={() => chooseQuality(kbps)}>{mbps(kbps)}</button>
-            {/each}
+            <!-- A downloaded copy plays as it was kept: no quality to pick. -->
+            {#if !playback?.delivery?.stored}
+              <h3>{t('player.quality')}</h3>
+              <button class="choice" class:chosen={!maxBitrate} onclick={() => chooseQuality(0)}>{t('player.qualityAuto')}</button>
+              {#each offered as kbps (kbps)}
+                <button class="choice" class:chosen={maxBitrate === kbps} onclick={() => chooseQuality(kbps)}>{mbps(kbps)}</button>
+              {/each}
+            {/if}
             <h3>{t('player.info')}</h3>
             <button class="choice" class:chosen={showInfo} onclick={() => { showInfo = !showInfo; menu = ''; }}>{t('player.showInfo')}</button>
           </div>

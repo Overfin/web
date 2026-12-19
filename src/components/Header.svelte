@@ -2,7 +2,7 @@
      and the player: home, discovery, the operator's categories, and the
      libraries unless the operator took them out (one item, however
      many there are), then a menu for who's watching (the profile's list, its favorites,
-     switching, managing profiles, the account, logging out).
+     in Overfin's app its downloads, switching, managing profiles, the account, logging out).
      On phones the sections open from a button on the left, as a list under
      the header; it closes with a tap outside, Escape, or going somewhere. -->
 <script lang="ts">
@@ -15,6 +15,7 @@
   import Brand from './Brand.svelte';
   import { router } from '../lib/router.svelte';
   import { session, setPicked } from '../lib/session.svelte';
+  import { canDownload, openDownloads } from '../lib/downloads.svelte';
   import { startHere } from '../lib/spatial';
 
   const here = $derived(router.route.parts);
@@ -187,6 +188,8 @@
         <a href="/favorites">{t('nav.favorites')}</a>
         <a href="/history">{t('nav.history')}</a>
         {#if session.wishes}<a href="/wishlist">{t('nav.wishlist')}</a>{/if}
+        <!-- The app's own downloads screen (the one shown offline). -->
+        {#if canDownload()}<button type="button" onclick={() => { open = false; openDownloads(); }}>{t('nav.downloads')}</button>{/if}
         <a href="/profiles">{t('nav.switchProfile')}</a>
         <a href="/manage">{t('nav.profiles')}</a>
         <a href="/account">{t('nav.account')}</a>
