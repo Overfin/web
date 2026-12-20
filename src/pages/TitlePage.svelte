@@ -24,6 +24,7 @@
   import { loadWishes, seriesWished, toggleSeries, toggleWish, wishable, wishes } from '../lib/wishlist.svelte';
   import { session } from '../lib/session.svelte';
   import ButtonIcon from '../components/ButtonIcon.svelte';
+  import DownloadButton from '../components/DownloadButton.svelte';
   import Marks from '../components/Marks.svelte';
   import Row from '../components/Row.svelte';
   import Card from '../components/Card.svelte';
@@ -334,6 +335,9 @@
               <button class="primary" use:startHere onclick={() => play(title.id, 0)}><ButtonIcon name="play">{t('item.play')}</ButtonIcon></button>
             {/if}
           {/if}
+          <!-- In Overfin's app, when it downloads: a film or an episode to
+               keep on the device. -->
+          <DownloadButton item={title} />
           {#if title.trailer}
             <!-- Its trailer on YouTube or Vimeo, in a new tab: the site
                  links to it, it never plays it (SECURITY.md rule 76). -->
@@ -518,6 +522,7 @@
             <!-- Watched, as on a title's page (no heart: favorites are films
                  and series). -->
             <div class="marks actions" data-arrows={onTV ? undefined : 'skip'}>
+              <DownloadButton item={e} icon />
               <button class="toggle" class:on={seen} type="button" aria-pressed={seen} data-arrows={onTV ? 'after' : undefined}
                 aria-label={seen ? t('item.markUnwatched') : t('item.markWatched')} title={seen ? t('item.markUnwatched') : t('item.markWatched')}
                 onclick={() => toggleEpisode(e)}>

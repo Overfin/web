@@ -62,6 +62,16 @@ TypeScript, on Overfin's
   get what they lack (`src/lib/older.ts`) and a copy of each stylesheet
   without `:where()` (`src/lib/older-css.ts`, written beside it by the
   build). On webOS, the TV's own player plays HLS.
+- **Downloads, in Overfin's app** (Android, when the account's template
+  allows them): Download on a film or an episode (each episode's row too)
+  opens a dialog (the version, the file as it is or a conversion with its
+  size, a conversion's audio, the subtitles to keep, the profile's language
+  checked, forced ones always kept) and hands it to the app; the button
+  then says where the download is and opens the app's own downloads
+  screen, as Downloads in the profile menu does. A downloaded title plays
+  from the device, in the same player: its tracks, no previews, what's
+  watched sent through the app (`src/lib/downloads.svelte.ts`). In a
+  browser, none of it shows.
 - **Overfin's desktop app**: the header makes room for the app's title bar
   (`--overfin-titlebar-height`, which the app sets; `index.html`'s
   `overfin-titlebar` marker asks for it), and the player tells the app when

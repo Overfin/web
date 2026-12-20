@@ -1,0 +1,141 @@
+// Downloads, in Overfin's app: the site asks the app (the SDK's
+// appDownloads) to download a title for the profile, opens the app's own
+// downloads screen, and shows where each title shown is. All of it only
+// where an app says it downloads and the account's template allows
+// downloads (limits.maxDownloads above 0); in a browser, nothing.
+import type { DownloadsBridge, DownloadsInfo, HeldTitle, Me, PlayerOptions, Title } from './sdk/overfin.js';
+import { appDownloads } from './sdk/overfin.js';
+import { session } from './session.svelte';
+
+// held: the watched titles' states, for the profile heldFor.
+export const downloads = $state<{ info: DownloadsInfo | null; held: Record<string, HeldTitle>; heldFor: string }>({ info: null, held: {}, heldFor: '' });
+
+// The title whose download dialog is open (App shows it, over the page:
+// not inside the buttons' row, whose styles would reach it).
+export const asking = $state<{ title: Title | null }>({ title: null });
+
+/** heldOf is where the active profile's download of a title is, if it asked for one. */
+export function heldOf(titleId: string): HeldTitle | undefined {
+  return downloads.heldFor && downloads.heldFor === session.me?.activeProfile?.id ? downloads.held[titleId] : undefined;
+}
+
+/** offered says whether downloads are offered: an app that downloads, the
+ * account's template allowing some, a profile on. */
+export function offered(info: DownloadsInfo | null, me: Me | null): boolean {
+  return !!info && !!me?.activeProfile && (me.limits?.maxDownloads ?? 0) > 0;
+}
+
+/** canDownload: offered now. */
+export function canDownload(): boolean {
+  return offered(downloads.info, session.me);
+}
+
+/** The app's bridge and the profile's ID, when downloads are offered. */
+export function downloadsFor(): { bridge: DownloadsBridge; profileId: string } | null {
+  const bridge = appDownloads();
+  const profileId = session.me?.activeProfile?.id;
+  return bridge && profileId && canDownload() ? { bridge, profileId } : null;
+}
+
+let listened: DownloadsBridge | null = null;
+let infoRead: Promise<void> = Promise.resolve();
+
+/** loadDownloads asks the app whether it downloads (once the account is
+ * known); in a browser, nothing. */
+export function loadDownloads(): Promise<void> {
+  infoRead = readInfo();
+  return infoRead;
+}
+
+async function readInfo(): Promise<void> {
+  const bridge = appDownloads();
+  if (!bridge) return;
+  try {
+    downloads.info = await bridge.info();
+  } catch {
+    downloads.info = null;
+    return;
+  }
+  if (listened !== bridge) {
+    listened = bridge;
+    bridge.onEvent((event) => {
+      if (event === 'changed') refreshHeld();
+    });
+  }
+  refreshHeld();
+}
+
+// The titles shown that say where their download is, each counted once per
+// page part showing it; their state asked again when the app says
+// downloads changed, and every few seconds while one is under way (the app
+// doesn't tell progress).
+const watched = new Map<string, number>();
+const POLL = 3000;
+let poll: ReturnType<typeof setTimeout> | undefined;
+let reads = 0;
+
+/** watchHeld keeps the titles' download states in downloads.held while
+ * they're shown; returns how to stop. */
+export function watchHeld(ids: string[]): () => void {
+  for (const id of ids) watched.set(id, (watched.get(id) ?? 0) + 1);
+  refreshHeld();
+  return () => {
+    for (const id of ids) {
+      const n = (watched.get(id) ?? 1) - 1;
+      if (n > 0) watched.set(id, n);
+      else watched.delete(id);
+    }
+  };
+}
+
+const moving = (h: HeldTitle) => h.state === 'downloading' || h.state === 'queued';
+
+/** refreshHeld asks the app again where the watched titles are. */
+export async function refreshHeld(): Promise<void> {
+  clearTimeout(poll);
+  const on = downloadsFor();
+  const ids = [...watched.keys()];
+  if (!on || !ids.length) return;
+  const n = ++reads;
+  let got: Record<string, HeldTitle>;
+  try {
+    got = await on.bridge.held(on.profileId, ids.slice(0, 500));
+  } catch {
+    return;
+  }
+  if (n !== reads || on.profileId !== session.me?.activeProfile?.id) return;
+  downloads.held = got;
+  downloads.heldFor = on.profileId;
+  if (Object.values(got).some(moving)) poll = setTimeout(refreshHeld, POLL);
+}
+
+/** openDownloads opens the app's downloads screen for the profile. */
+export function openDownloads(): void {
+  const on = downloadsFor();
+  on?.bridge.open(on.profileId).catch(() => {});
+}
+
+/** storedCopy is what the player needs to play a title from the device
+ * (the SDK Player's stored option), when the profile has it downloaded;
+ * else null, and it streams as usual. */
+export async function storedCopy(titleId: string): Promise<NonNullable<PlayerOptions['stored']> | null> {
+  if (!appDownloads()) return null;
+  // The app answers at once, or plays wait for nothing: past a few
+  // seconds, it streams.
+  let late: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => (late = setTimeout(() => resolve(null), STORED_WAIT)));
+  try {
+    return await Promise.race([timeout, (async () => {
+      await infoRead; // the player opened straight away (a reload): the app answers first
+      const on = downloadsFor();
+      if (!on) return null;
+      const held = (await on.bridge.held(on.profileId, [titleId]))[titleId];
+      if (held?.state !== 'downloaded') return null;
+      return { copy: await on.bridge.stored(on.profileId, titleId), downloads: on.bridge, profileId: on.profileId };
+    })().catch(() => null)]);
+  } finally {
+    clearTimeout(late);
+  }
+}
+
+const STORED_WAIT = 3000;
