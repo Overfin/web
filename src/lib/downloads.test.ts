@@ -2,13 +2,13 @@
 // when they're offered, where titles are, and a downloaded title played
 // from the device by the SDK's Player.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Me } from './sdk/overfin.js';
+import type { Me, Title } from './sdk/overfin.js';
 import { Overfin } from './sdk/overfin.js';
 
 vi.mock('./client', () => ({ overfin: {}, OverfinError: class extends Error {} }));
 
 import { session } from './session.svelte';
-import { canDownload, downloads, heldOf, loadDownloads, offered, openDownloads, storedCopy, watchHeld } from './downloads.svelte';
+import { askFor, asking, canDownload, closeAsking, downloads, heldOf, loadDownloads, offered, openDownloads, storedCopy, watchHeld } from './downloads.svelte';
 
 type Call = { method: string; args: Record<string, unknown> };
 
@@ -182,5 +182,37 @@ describe('playing a downloaded title', () => {
     const reports = calls.filter((c) => c.method === 'report').map((c) => c.args);
     expect(reports.at(-1)).toEqual({ profileId: 'p1', titleId: film.id, kind: 'stop', positionMs: 30_000 });
     delete (globalThis as Record<string, unknown>).document;
+  });
+});
+
+describe('the download dialog, while answers are on their way', () => {
+  const title = (id: string) => ({ id, kind: 'episode', name: id, playable: true, copies: [] }) as unknown as Title;
+  const later = <T,>() => {
+    let resolve!: (v: T) => void;
+    const promise = new Promise<T>((r) => (resolve = r));
+    return { promise, resolve };
+  };
+
+  it('an episode’s details coming after the person went elsewhere open no dialog there', async () => {
+    asking.title = null;
+    const read = later<Title>();
+    const opening = askFor(() => read.promise);
+    closeAsking(); // going elsewhere (App) closes it
+    read.resolve(title('e1'));
+    await opening;
+    expect(asking.title).toBe(null);
+  });
+
+  it('of two asks under way, the last one opens', async () => {
+    asking.title = null;
+    const first = later<Title>();
+    const second = later<Title>();
+    const a = askFor(() => first.promise);
+    const b = askFor(() => second.promise);
+    second.resolve(title('e2'));
+    await b;
+    first.resolve(title('e1'));
+    await a;
+    expect((asking.title as Title | null)?.id).toBe('e2');
   });
 });

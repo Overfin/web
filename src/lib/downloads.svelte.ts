@@ -14,6 +14,30 @@ export const downloads = $state<{ info: DownloadsInfo | null; held: Record<strin
 // not inside the buttons' row, whose styles would reach it).
 export const asking = $state<{ title: Title | null }>({ title: null });
 
+// asks counts the dialog's openings and closings: an answer that comes
+// after a newer one (going elsewhere, Cancel, another title asked) is
+// left alone.
+let asks = 0;
+
+/** askFor opens the download dialog for a title once its details are
+ * read (an episode's row has no copies); closed, gone elsewhere or asked
+ * again meanwhile, nothing opens (and a failure isn't told). */
+export async function askFor(read: () => Promise<Title>): Promise<void> {
+  const n = ++asks;
+  try {
+    const title = await read();
+    if (n === asks) asking.title = title;
+  } catch (err) {
+    if (n === asks) throw err;
+  }
+}
+
+/** closeAsking closes the download dialog, and drops an ask under way. */
+export function closeAsking(): void {
+  asks++;
+  asking.title = null;
+}
+
 /** heldOf is where the active profile's download of a title is, if it asked for one. */
 export function heldOf(titleId: string): HeldTitle | undefined {
   return downloads.heldFor && downloads.heldFor === session.me?.activeProfile?.id ? downloads.held[titleId] : undefined;

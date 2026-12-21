@@ -10,7 +10,7 @@
   import { notice } from '../lib/dialog.svelte';
   import { explain } from '../lib/client';
   import { titleOf } from '../lib/titlecache';
-  import { asking, canDownload, heldOf, openDownloads, watchHeld } from '../lib/downloads.svelte';
+  import { askFor, canDownload, heldOf, openDownloads, watchHeld } from '../lib/downloads.svelte';
   import { session } from '../lib/session.svelte';
   import { heldLabel, heldNow } from '../lib/downloadchoice';
   import ButtonIcon from './ButtonIcon.svelte';
@@ -34,7 +34,8 @@
     }
     try {
       // The dialog needs the copies and their tracks: an episode's row has none.
-      asking.title = 'copies' in item && (item as Title).copies ? (item as Title) : await titleOf(item.id);
+      const have = 'copies' in item && (item as Title).copies ? (item as Title) : null;
+      await askFor(() => (have ? Promise.resolve(have) : titleOf(item.id)));
     } catch (err) {
       await notice(explain(err));
     }
