@@ -76,15 +76,26 @@ describe('downloads, offered', () => {
     expect(calls[1].args).toEqual({ profileId: 'p1' });
   });
 
-  it('a template without downloads: the app is never asked for titles', async () => {
+  it('a template without downloads: nothing offered, the app never asked where titles shown are', async () => {
     session.me = me(0);
     const calls = app({ info: () => info, held: () => ({ titles: {} }) });
     await loadDownloads();
     expect(canDownload()).toBe(false);
     const stop = watchHeld(['title_movie_tmdb_1']);
-    expect(await storedCopy('title_movie_tmdb_1')).toBe(null);
+    await settle();
     stop();
     expect(calls.map((c) => c.method)).toEqual(['info']);
+  });
+
+  it('a title downloaded before the operator stopped allowing downloads still plays from the device', async () => {
+    session.me = me(0);
+    app({
+      info: () => info,
+      held: () => ({ titles: { title_movie_tmdb_1: { state: 'downloaded', percent: 100, bytes: 1, totalBytes: 1, peer: false } } }),
+      stored: () => ({ source: 'overfin-store://0123456789abcdef0123456789abcdef/file', titleId: 'title_movie_tmdb_1' }),
+    });
+    await loadDownloads();
+    expect((await storedCopy('title_movie_tmdb_1'))?.copy.source).toBe('overfin-store://0123456789abcdef0123456789abcdef/file');
   });
 });
 

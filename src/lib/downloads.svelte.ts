@@ -153,7 +153,9 @@ export function openDownloads(): void {
 
 /** storedCopy is what the player needs to play a title from the device
  * (the SDK Player's stored option), when the profile has it downloaded;
- * else null, and it streams as usual. */
+ * else null, and it streams as usual. A copy downloaded plays from the
+ * device whether or not the account's template still allows downloads
+ * (no revocation: it plays offline anyway). */
 export async function storedCopy(titleId: string): Promise<NonNullable<PlayerOptions['stored']> | null> {
   if (!appDownloads()) return null;
   // The app answers at once, or plays wait for nothing: past a few
@@ -163,11 +165,12 @@ export async function storedCopy(titleId: string): Promise<NonNullable<PlayerOpt
   try {
     return await Promise.race([timeout, (async () => {
       await infoRead; // the player opened straight away (a reload): the app answers first
-      const on = downloadsFor();
-      if (!on) return null;
-      const held = (await on.bridge.held(on.profileId, [titleId]))[titleId];
+      const bridge = appDownloads();
+      const profileId = session.me?.activeProfile?.id;
+      if (!bridge || !downloads.info || !profileId) return null;
+      const held = (await bridge.held(profileId, [titleId]))[titleId];
       if (held?.state !== 'downloaded') return null;
-      return { copy: await on.bridge.stored(on.profileId, titleId), downloads: on.bridge, profileId: on.profileId };
+      return { copy: await bridge.stored(profileId, titleId), downloads: bridge, profileId };
     })().catch(() => null)]);
   } finally {
     clearTimeout(late);
