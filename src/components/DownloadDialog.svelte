@@ -58,7 +58,7 @@
       await sendDownload(downloadRequest(title.id, copy, quality, audioTrack, subtitles));
     } catch (err) {
       if (err instanceof DownloadsError && err.type === 'no-space') {
-        message = t('download.noSpace', { need: size(Number(err.details.needBytes) || quality.bytes), free: size(Number(err.details.freeBytes) || 0) });
+        message = t('download.noSpace', { need: size(Number(err.details.needBytes) || quality.bytes || 0), free: size(Number(err.details.freeBytes) || 0) });
       } else if (err instanceof DownloadsError && err.type === 'not-found') {
         message = t('download.notFound');
       } else {
@@ -87,7 +87,7 @@
           <input type="radio" name="download-quality" value={q.key} bind:group={qualityKey} />
           <span>
             {q.delivery === 'file' ? t('download.asItIs') : t('download.converted', { height: q.maxHeight ?? '', rate: mbps(q.maxBitrateKbps ?? 0) })}
-            <span class="muted small">{' · ' + (q.delivery === 'file' ? size(q.bytes) : t('download.atMost', { size: size(q.bytes) }))}</span>
+            {#if q.bytes !== undefined}<span class="muted small">{' · ' + (q.delivery === 'file' ? size(q.bytes) : t('download.atMost', { size: size(q.bytes) }))}</span>{/if}
           </span>
         </label>
       {/each}

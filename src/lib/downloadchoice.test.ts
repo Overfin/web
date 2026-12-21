@@ -51,6 +51,13 @@ describe('the download dialog', () => {
     expect(qualities(film({ video: undefined })).map((q) => q.delivery)).not.toContain('file');
   });
 
+  it('a conversion\'s size unknown when the copy\'s length is (not read yet): none said, rather than "up to 1 MB"', () => {
+    const unread = qualities(film({ video: undefined, durationMs: 0 }));
+    expect(unread.length).toBeGreaterThan(0);
+    expect(unread.every((q) => q.bytes === undefined)).toBe(true);
+    expect(firstQuality(unread, 1e6)?.key).toBe(unread[0].key);
+  });
+
   it('starts on the file when it fits on the device, else the best conversion that does', () => {
     const list = qualities(film());
     expect(firstQuality(list, 50e9)?.key).toBe('file');

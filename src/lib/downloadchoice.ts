@@ -11,8 +11,9 @@ export interface Quality {
   delivery: 'file' | 'transcode';
   maxHeight?: DownloadRequest['maxHeight'];
   maxBitrateKbps?: number;
-  /** Its size: a file's exact, a conversion's at most (as the app reckons it). */
-  bytes: number;
+  /** Its size: a file's exact, a conversion's at most (as the app reckons
+   * it); unknown for a conversion of a copy whose length isn't (not read yet). */
+  bytes?: number;
 }
 
 // The conversions offered, by height: the video's bitrate (the audio comes
@@ -48,7 +49,7 @@ export function qualities(copy: Copy, { title }: { title?: Pick<Title, 'limits' 
   const shown = CONVERSIONS.filter((c) => fits(c.maxHeight) && (!kbps || c.maxBitrateKbps < kbps));
   const list = shown.length ? shown : CONVERSIONS.slice(-1);
   for (const c of list) {
-    out.push({ key: `${c.maxHeight}`, delivery: 'transcode', ...c, bytes: conversionBytes(c.maxBitrateKbps, copy.durationMs) });
+    out.push({ key: `${c.maxHeight}`, delivery: 'transcode', ...c, bytes: copy.durationMs > 0 ? conversionBytes(c.maxBitrateKbps, copy.durationMs) : undefined });
   }
   return out;
 }
@@ -58,7 +59,7 @@ export function qualities(copy: Copy, { title }: { title?: Pick<Title, 'limits' 
 export function firstQuality(list: Quality[], freeBytes?: number): Quality | undefined {
   if (!list.length) return undefined;
   if (freeBytes === undefined) return list[0];
-  return list.find((q) => q.bytes <= freeBytes) ?? list[list.length - 1];
+  return list.find((q) => (q.bytes ?? 0) <= freeBytes) ?? list[list.length - 1];
 }
 
 /** The subtitles offered, as the player offers them: forced ones always
