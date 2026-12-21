@@ -41,6 +41,16 @@ describe('the download dialog', () => {
     expect(small.map((q) => q.key)).toEqual(['file', '480']);
   });
 
+  it('no file as it is where the server won\'t send it: the operator\'s original files off (its own copies), a copy not read yet', () => {
+    const off = { title: { limits: { originalFile: false } } };
+    expect(qualities(film(), off).map((q) => q.key)).toEqual(['1080', '720', '480']);
+    // A paired server's copy: that server decides.
+    expect(qualities(film(), { title: { limits: { originalFile: false }, peers: ['v1'] } })[0].key).toBe('file');
+    expect(qualities(film(), { title: { limits: { originalFile: true } } })[0].key).toBe('file');
+    // Not read yet (no facts of its picture): converted only.
+    expect(qualities(film({ video: undefined })).map((q) => q.delivery)).not.toContain('file');
+  });
+
   it('starts on the file when it fits on the device, else the best conversion that does', () => {
     const list = qualities(film());
     expect(firstQuality(list, 50e9)?.key).toBe('file');

@@ -20,7 +20,7 @@
   // svelte-ignore state_referenced_locally
   let versionId = $state(title.copies?.[0]?.id ?? '');
   const copy = $derived(copies.find((c) => c.id === versionId) ?? copies[0]);
-  const list = $derived(copy ? qualities(copy) : []);
+  const list = $derived(copy ? qualities(copy, { title }) : []);
   let qualityKey = $state('');
   let audioTrack = $state<string | undefined>();
   let subtitles = $state<string[]>([]);
@@ -32,7 +32,7 @@
     const c = copy;
     if (!c) return;
     untrack(() => {
-      qualityKey = firstQuality(qualities(c), downloads.info?.freeBytes)?.key ?? '';
+      qualityKey = firstQuality(qualities(c, { title }), downloads.info?.freeBytes)?.key ?? '';
       audioTrack = firstAudio(c, profile?.audioLanguage, i18n.locale);
       subtitles = firstSubtitles(c, profile?.subtitleLanguage);
       message = '';

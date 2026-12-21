@@ -3,7 +3,7 @@
 // a bitrate: the app reckons a conversion's size from it), the audio a
 // conversion holds, and the subtitle tracks chosen (forced ones always come
 // along: the app adds them).
-import type { Copy, CopySubtitle, DownloadRequest, HeldTitle } from './sdk/overfin.js';
+import type { Copy, CopySubtitle, DownloadRequest, HeldTitle, Title } from './sdk/overfin.js';
 import { audioMenu, subtitleMenu, subtitlesFor } from './sdk/overfin.js';
 
 export interface Quality {
@@ -30,12 +30,17 @@ export function conversionBytes(maxBitrateKbps: number, durationMs: number): num
   return Math.ceil((((maxBitrateKbps + 512) * 1000) / 8) * (durationMs / 1000) * 1.05);
 }
 
-/** The qualities a copy can be downloaded in: the file as it is (not a
- * copy of several parts, which only converts), then the conversions below
- * its picture and its bitrate (at least the smallest one). */
-export function qualities(copy: Copy): Quality[] {
+/** The qualities a copy can be downloaded in: the file as it is, where
+ * the server sends it (not a copy of several parts, nor one not read yet,
+ * whose picture's facts aren't known, nor this server's own copies when
+ * its operator turned original files off: title.limits), then the
+ * conversions below its picture and its bitrate (at least the smallest
+ * one). */
+export function qualities(copy: Copy, { title }: { title?: Pick<Title, 'limits' | 'peers'> } = {}): Quality[] {
   const out: Quality[] = [];
-  if (!(copy.parts && copy.parts > 1)) out.push({ key: 'file', delivery: 'file', bytes: copy.size });
+  const theirs = !!title?.peers?.includes(copy.id);
+  const file = !(copy.parts && copy.parts > 1) && !!copy.video && (theirs || title?.limits?.originalFile !== false);
+  if (file) out.push({ key: 'file', delivery: 'file', bytes: copy.size });
   const v = copy.video;
   const kbps = copy.durationMs ? (copy.size * 8) / copy.durationMs : 0;
   // By its height, or its width for a wide picture (1920×800 is 1080p's).
