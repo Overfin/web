@@ -275,6 +275,17 @@ describe('the download dialog, while answers are on their way', () => {
     expect((asking.title as Title | null)?.id).toBe('e2');
   });
 
+  it('the device\'s free space is asked again as the dialog opens (the first choice fits what\'s free now)', async () => {
+    session.me = me(2);
+    let free = 50e9;
+    app({ info: () => ({ ...info, freeBytes: free }), held: () => ({ titles: {} }) });
+    await loadDownloads();
+    free = 1e9; // filled since
+    await askFor(() => Promise.resolve(title('e1')));
+    await settle();
+    expect(downloads.info?.freeBytes).toBe(1e9);
+  });
+
   it('a download the app took closes its dialog', async () => {
     session.me = me(2);
     app({ info: () => info, download: () => ({ queued: true }), held: () => ({ titles: {} }) });

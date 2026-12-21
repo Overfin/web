@@ -24,11 +24,29 @@ let asks = 0;
  * again meanwhile, nothing opens (and a failure isn't told). */
 export async function askFor(read: () => Promise<Title>): Promise<void> {
   const n = ++asks;
+  // The device's free space as it is now, for the first choice (a moment
+  // at most: the app answers at once).
+  const space = freshInfo();
   try {
     const title = await read();
+    await Promise.race([space, new Promise((resolve) => setTimeout(resolve, SPACE_WAIT))]);
     if (n === asks) asking.title = title;
   } catch (err) {
     if (n === asks) throw err;
+  }
+}
+
+const SPACE_WAIT = 1000;
+
+// freshInfo asks the app again how it downloads (its free space): kept
+// only when it answers.
+async function freshInfo(): Promise<void> {
+  const bridge = appDownloads();
+  if (!bridge || !downloads.info) return;
+  try {
+    downloads.info = await bridge.info();
+  } catch {
+    // The last answer stays.
   }
 }
 
