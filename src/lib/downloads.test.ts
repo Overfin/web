@@ -128,6 +128,28 @@ describe('where titles are', () => {
   });
 });
 
+describe('where titles are, when the app fails to answer', () => {
+  it('a download under way is asked about again after a call that failed', async () => {
+    session.me = me(2);
+    let fail = false;
+    const calls = app({
+      info: () => info,
+      held: () => (fail ? { error: 'unreachable' } : { titles: { title_movie_tmdb_1: { state: 'downloading', percent: 40, bytes: 1, totalBytes: 2, peer: false } } }),
+    });
+    await loadDownloads();
+    vi.useFakeTimers();
+    const stop = watchHeld(['title_movie_tmdb_1']);
+    await vi.advanceTimersByTimeAsync(0);
+    fail = true;
+    await vi.advanceTimersByTimeAsync(3000); // this one fails
+    const asked = calls.filter((c) => c.method === 'held').length;
+    fail = false;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(calls.filter((c) => c.method === 'held').length).toBeGreaterThan(asked);
+    stop();
+  });
+});
+
 describe('playing a downloaded title', () => {
   const film = {
     id: 'title_movie_tmdb_1', kind: 'movie', name: 'Film', playable: true, userState: { positionMs: 0 },

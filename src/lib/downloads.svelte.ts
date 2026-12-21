@@ -137,6 +137,8 @@ export async function refreshHeld(): Promise<void> {
   try {
     got = await on.bridge.held(on.profileId, ids.slice(0, 500));
   } catch {
+    // Not answered (the app busy): asked again while one was under way.
+    if (n === reads && downloads.heldFor === on.profileId && Object.values(downloads.held).some(moving)) poll = setTimeout(refreshHeld, POLL);
     return;
   }
   if (n !== reads || on.profileId !== session.me?.activeProfile?.id) return;
