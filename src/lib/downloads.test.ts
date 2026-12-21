@@ -128,6 +128,21 @@ describe('where titles are', () => {
   });
 });
 
+describe('where titles are, for a season\'s rows', () => {
+  it('the rows shown at once are asked about in one call', async () => {
+    session.me = me(2);
+    const calls = app({ info: () => info, held: () => ({ titles: {} }) });
+    await loadDownloads();
+    const before = calls.filter((c) => c.method === 'held').length;
+    const stops = Array.from({ length: 20 }, (_, i) => watchHeld([`title_series_tmdb_1_e${i + 1}`]));
+    await settle();
+    const held = calls.filter((c) => c.method === 'held').slice(before);
+    expect(held.length).toBe(1);
+    expect((held[0].args.titleIds as string[]).length).toBe(20);
+    for (const stop of stops) stop();
+  });
+});
+
 describe('where titles are, when the app fails to answer', () => {
   it('a download under way is asked about again after a call that failed', async () => {
     session.me = me(2);

@@ -127,12 +127,20 @@ const watched = new Map<string, number>();
 const POLL = 3000;
 let poll: ReturnType<typeof setTimeout> | undefined;
 let reads = 0;
+let queued = false;
 
 /** watchHeld keeps the titles' download states in downloads.held while
  * they're shown; returns how to stop. */
 export function watchHeld(ids: string[]): () => void {
   for (const id of ids) watched.set(id, (watched.get(id) ?? 0) + 1);
-  refreshHeld();
+  // Asked once for every title shown at once (a season's rows).
+  if (!queued) {
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      refreshHeld();
+    });
+  }
   return () => {
     for (const id of ids) {
       const n = (watched.get(id) ?? 1) - 1;
