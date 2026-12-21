@@ -296,9 +296,30 @@ describe('the download dialog, while answers are on their way', () => {
     app({ info: () => ({ ...info, freeBytes: free }), held: () => ({ titles: {} }) });
     await loadDownloads();
     free = 1e9; // filled since
+    // The app answers a moment after the episode's details came: the dialog opens once it has.
+    const bridge = (globalThis as Record<string, unknown>).OverfinDownloads as { post: (m: string) => void };
+    const post = bridge.post;
+    bridge.post = (m: string) => void setTimeout(() => post(m), 20);
     await askFor(() => Promise.resolve(title('e1')));
-    await settle();
+    expect((asking.title as Title | null)?.id).toBe('e1');
     expect(downloads.info?.freeBytes).toBe(1e9);
+  });
+
+  it('an app that doesn\'t say its free space holds the dialog up a second at most', async () => {
+    session.me = me(2);
+    const calls = app({ info: () => info, held: () => ({ titles: {} }) });
+    await loadDownloads();
+    // No answer from now on.
+    (globalThis as Record<string, unknown>).OverfinDownloads = { post: (m: string) => void calls.push(JSON.parse(m)) };
+    vi.useFakeTimers();
+    asking.title = null;
+    const opening = askFor(() => Promise.resolve(title('e1')));
+    await vi.advanceTimersByTimeAsync(999);
+    expect(asking.title).toBe(null);
+    await vi.advanceTimersByTimeAsync(1);
+    await opening;
+    expect((asking.title as Title | null)?.id).toBe('e1');
+    expect(downloads.info?.freeBytes).toBe(50e9);
   });
 
   it('a download the app took closes its dialog', async () => {
