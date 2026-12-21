@@ -14,6 +14,7 @@
   import { session } from '../lib/session.svelte';
   import { heldLabel, heldNow } from '../lib/downloadchoice';
   import ButtonIcon from './ButtonIcon.svelte';
+  import { onTV } from '../lib/tv';
 
   let { item, icon = false }: { item: TitleSummary; icon?: boolean } = $props();
 
@@ -44,7 +45,10 @@
 
 {#if shown}
   {#if icon}
-    <button class="toggle" class:on={label.key === 'download.done'} type="button" aria-label={`${text} : ${item.name}`} title={text} onclick={act}>
+    <!-- On a TV, after the row's own stop along the arrows, as the
+         watched mark beside it (lib/spatial). -->
+    <button class="toggle" class:on={label.key === 'download.done'} type="button" aria-label={`${text} : ${item.name}`} title={text}
+      data-arrows={onTV ? 'after' : undefined} onclick={act}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         {#if label.key === 'download.done'}
           <path class="fill" d="M9.6 15.4 5.3 11.1l1.4-1.4 2.9 2.9 7.7-7.7 1.4 1.4zM5 18h14v2H5z" />
