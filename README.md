@@ -70,8 +70,9 @@ TypeScript, on Overfin's
   then says where the download is and opens the app's own downloads
   screen, as Downloads in the profile menu does. A downloaded title plays
   from the device, in the same player: its tracks, no previews, what's
-  watched sent through the app (`src/lib/downloads.svelte.ts`). In a
-  browser, none of it shows.
+  watched sent through the app (`src/lib/downloads.svelte.ts`); a copy
+  that fails to play there is streamed instead. In a browser, none of it
+  shows.
 - **Overfin's desktop app**: the header makes room for the app's title bar
   (`--overfin-titlebar-height`, which the app sets; `index.html`'s
   `overfin-titlebar` marker asks for it), and the player tells the app when
