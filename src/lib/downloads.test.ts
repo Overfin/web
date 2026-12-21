@@ -8,7 +8,7 @@ import { Overfin } from './sdk/overfin.js';
 vi.mock('./client', () => ({ overfin: {}, OverfinError: class extends Error {} }));
 
 import { session } from './session.svelte';
-import { askFor, asking, canDownload, closeAsking, downloads, heldOf, loadDownloads, offered, openDownloads, storedCopy, watchHeld } from './downloads.svelte';
+import { askFor, asking, canDownload, closeAsking, downloads, heldOf, loadDownloads, offered, openDownloads, sendDownload, storedCopy, watchHeld } from './downloads.svelte';
 
 type Call = { method: string; args: Record<string, unknown> };
 
@@ -214,5 +214,40 @@ describe('the download dialog, while answers are on their way', () => {
     first.resolve(title('e1'));
     await a;
     expect((asking.title as Title | null)?.id).toBe('e2');
+  });
+
+  it('a download the app took after its dialog was closed doesn’t close the dialog open since', async () => {
+    session.me = me(2);
+    let answer!: () => void;
+    const calls: Call[] = [];
+    (globalThis as Record<string, unknown>).OverfinDownloads = {
+      post(message: string) {
+        const { id, method, args } = JSON.parse(message);
+        calls.push({ method, args });
+        const reply = (result: unknown) => (globalThis as unknown as { __overfinDownloads: (m: unknown) => void }).__overfinDownloads({ id, result });
+        if (method === 'info') queueMicrotask(() => reply(info));
+        else if (method === 'download') answer = () => reply({ queued: true });
+        else queueMicrotask(() => reply({ titles: {} }));
+      },
+    };
+    await loadDownloads();
+    await askFor(() => Promise.resolve(title('e1')));
+    const sent = sendDownload({ titleId: 'e1', versionId: 'v1', delivery: 'file', subtitles: [] });
+    await settle();
+    closeAsking(); // Cancel, while the app hasn't answered
+    await askFor(() => Promise.resolve(title('e2')));
+    answer();
+    await sent;
+    expect(calls.some((c) => c.method === 'download')).toBe(true);
+    expect((asking.title as Title | null)?.id).toBe('e2');
+  });
+
+  it('a download the app took closes its dialog', async () => {
+    session.me = me(2);
+    app({ info: () => info, download: () => ({ queued: true }), held: () => ({ titles: {} }) });
+    await loadDownloads();
+    await askFor(() => Promise.resolve(title('e1')));
+    await sendDownload({ titleId: 'e1', versionId: 'v1', delivery: 'file', subtitles: [] });
+    expect(asking.title).toBe(null);
   });
 });

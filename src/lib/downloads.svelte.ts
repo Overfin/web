@@ -3,7 +3,7 @@
 // downloads screen, and shows where each title shown is. All of it only
 // where an app says it downloads and the account's template allows
 // downloads (limits.maxDownloads above 0); in a browser, nothing.
-import type { DownloadsBridge, DownloadsInfo, HeldTitle, Me, PlayerOptions, Title } from './sdk/overfin.js';
+import type { DownloadRequest, DownloadsBridge, DownloadsInfo, HeldTitle, Me, PlayerOptions, Title } from './sdk/overfin.js';
 import { appDownloads } from './sdk/overfin.js';
 import { session } from './session.svelte';
 
@@ -36,6 +36,18 @@ export async function askFor(read: () => Promise<Title>): Promise<void> {
 export function closeAsking(): void {
   asks++;
   asking.title = null;
+}
+
+/** sendDownload hands the dialog's request to the app's queue, then closes
+ * the dialog, unless it was closed meanwhile (another may be open since).
+ * The app's refusal is thrown (a DownloadsError). */
+export async function sendDownload(request: DownloadRequest): Promise<void> {
+  const on = downloadsFor();
+  if (!on) return;
+  const n = asks;
+  await on.bridge.download(on.profileId, request);
+  refreshHeld();
+  if (n === asks) closeAsking();
 }
 
 /** heldOf is where the active profile's download of a title is, if it asked for one. */

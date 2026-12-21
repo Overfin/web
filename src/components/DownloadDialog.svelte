@@ -9,7 +9,7 @@
   import { untrack } from 'svelte';
   import { i18n, t } from '../lib/i18n.svelte';
   import { session } from '../lib/session.svelte';
-  import { downloads, downloadsFor, refreshHeld } from '../lib/downloads.svelte';
+  import { downloads, downloadsFor, sendDownload } from '../lib/downloads.svelte';
   import { bytesText, downloadRequest, firstAudio, firstQuality, firstSubtitles, qualities, subtitleChoices } from '../lib/downloadchoice';
   import Modal from './Modal.svelte';
 
@@ -50,14 +50,12 @@
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
-    const on = downloadsFor();
-    if (!on || !copy || !quality) return;
+    if (!downloadsFor() || !copy || !quality) return;
     sending = true;
     message = '';
     try {
-      await on.bridge.download(on.profileId, downloadRequest(title.id, copy, quality, audioTrack, subtitles));
-      refreshHeld();
-      close();
+      // Closed once the app has it (not if it was closed meanwhile).
+      await sendDownload(downloadRequest(title.id, copy, quality, audioTrack, subtitles));
     } catch (err) {
       if (err instanceof DownloadsError && err.type === 'no-space') {
         message = t('download.noSpace', { need: size(Number(err.details.needBytes) || quality.bytes), free: size(Number(err.details.freeBytes) || 0) });
