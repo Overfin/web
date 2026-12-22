@@ -25,6 +25,6 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
-    "hls.js": "1.7.4"
+    "hls.js": "1.7.5"
   }
 }
