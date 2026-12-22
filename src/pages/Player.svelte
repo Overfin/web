@@ -16,7 +16,7 @@
   import { homeChanged } from '../lib/homecache';
   import { sized, sizes, srcset } from '../lib/images';
   import { onDestroy, onMount, untrack } from 'svelte';
-  import type { Player, Playback, Segment, Title, TitleSummary } from '../lib/sdk/overfin.js';
+  import type { Player, PlayerOptions, Playback, Segment, Title, TitleSummary } from '../lib/sdk/overfin.js';
   import { channelsName as copyChannels, codecName, nativeControls, nativeVideo, rangeName as copyRange } from '../lib/sdk/overfin.js';
   import { explain, hls, overfin } from '../lib/client';
   import { dialog } from '../lib/dialog.svelte';
@@ -804,7 +804,23 @@
       // device: no stream, its tracks those it holds (lib/downloads).
       const stored = native ? await storedCopy(fullId) : null;
       if (left) return; // left meanwhile: nothing started
-      player = await overfin.play(video, fullId, {
+      // A downloaded copy that fails (gone from the device, or not one it
+      // plays) is streamed instead, from where it was: once it's the
+      // player's (it may fail before its start is over).
+      let storedFailed = false;
+      const streamInstead = () => {
+        const p = player;
+        if (left || !p || !stored) return;
+        const at = p.positionMs;
+        close();
+        overfin.play(video!, fullId, { ...options, stored: undefined, startMs: at })
+          .then((q) => {
+            if (left) q.close();
+            else player = q;
+          })
+          .catch((err) => (notice = { text: explain(err), takenOver: false }));
+      };
+      const options: PlayerOptions = {
         startMs,
         Hls,
         stored: stored ?? undefined,
@@ -834,6 +850,11 @@
           notice = { text: t('player.takenOver', { device: device || t('player.anotherDevice') }), takenOver: true };
         },
         onError(err) {
+          if (stored && !storedFailed) {
+            storedFailed = true;
+            if (player) streamInstead();
+            return;
+          }
           paused = true;
           notice = { text: explain(err), takenOver: false };
           playOn = null; // a pick's stream that never came: nothing waits for it
@@ -848,9 +869,11 @@
           if (atEnd(!!next, dismissed) === 'next') goNext();
           else back();
         },
-      });
+      };
+      player = await overfin.play(video, fullId, options);
       // Left while it was starting: nobody watches it.
       if (left) close();
+      else if (storedFailed) streamInstead();
     } catch (err) {
       notice = { text: explain(err), takenOver: false };
     }

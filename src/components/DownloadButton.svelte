@@ -10,10 +10,11 @@
   import { notice } from '../lib/dialog.svelte';
   import { explain } from '../lib/client';
   import { titleOf } from '../lib/titlecache';
-  import { asking, canDownload, heldOf, openDownloads, watchHeld } from '../lib/downloads.svelte';
+  import { askFor, canDownload, heldOf, openDownloads, watchHeld } from '../lib/downloads.svelte';
   import { session } from '../lib/session.svelte';
   import { heldLabel, heldNow } from '../lib/downloadchoice';
   import ButtonIcon from './ButtonIcon.svelte';
+  import { onTV } from '../lib/tv';
 
   let { item, icon = false }: { item: TitleSummary; icon?: boolean } = $props();
 
@@ -34,7 +35,8 @@
     }
     try {
       // The dialog needs the copies and their tracks: an episode's row has none.
-      asking.title = 'copies' in item && (item as Title).copies ? (item as Title) : await titleOf(item.id);
+      const have = 'copies' in item && (item as Title).copies ? (item as Title) : null;
+      await askFor(() => (have ? Promise.resolve(have) : titleOf(item.id)));
     } catch (err) {
       await notice(explain(err));
     }
@@ -43,7 +45,10 @@
 
 {#if shown}
   {#if icon}
-    <button class="toggle" class:on={label.key === 'download.done'} type="button" aria-label={`${text} : ${item.name}`} title={text} onclick={act}>
+    <!-- On a TV, after the row's own stop along the arrows, as the
+         watched mark beside it (lib/spatial). -->
+    <button class="toggle" class:on={label.key === 'download.done'} type="button" aria-label={`${text} : ${item.name}`} title={text}
+      data-arrows={onTV ? 'after' : undefined} onclick={act}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         {#if label.key === 'download.done'}
           <path class="fill" d="M9.6 15.4 5.3 11.1l1.4-1.4 2.9 2.9 7.7-7.7 1.4 1.4zM5 18h14v2H5z" />

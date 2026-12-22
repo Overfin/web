@@ -35,7 +35,7 @@
   import Profiles from './pages/Profiles.svelte';
   import Wishlist from './pages/Wishlist.svelte';
   import { tellArrived } from './lib/wishlist.svelte';
-  import { asking, loadDownloads } from './lib/downloads.svelte';
+  import { asking, closeAsking, loadDownloads } from './lib/downloads.svelte';
   import DownloadDialog from './components/DownloadDialog.svelte';
   import Search from './pages/Search.svelte';
   import Setup from './pages/Setup.svelte';
@@ -60,7 +60,7 @@
   // Going elsewhere closes a download dialog left open.
   $effect(() => {
     void router.route;
-    asking.title = null;
+    closeAsking();
   });
 
   async function start() {
@@ -277,6 +277,6 @@
 <PageScrollbar />
 <Dialog />
 <!-- A download asked for, in Overfin's app (components/DownloadButton). -->
-{#if asking.title}<DownloadDialog title={asking.title} close={() => (asking.title = null)} />{/if}
+{#if asking.title}<DownloadDialog title={asking.title} close={closeAsking} />{/if}
 <!-- Not over the player: its controls are along the bottom. -->
 {#if route.parts[0] !== 'play'}<UndoBar />{/if}

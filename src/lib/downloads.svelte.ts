@@ -3,7 +3,7 @@
 // downloads screen, and shows where each title shown is. All of it only
 // where an app says it downloads and the account's template allows
 // downloads (limits.maxDownloads above 0); in a browser, nothing.
-import type { DownloadsBridge, DownloadsInfo, HeldTitle, Me, PlayerOptions, Title } from './sdk/overfin.js';
+import type { DownloadRequest, DownloadsBridge, DownloadsInfo, HeldTitle, Me, PlayerOptions, Title } from './sdk/overfin.js';
 import { appDownloads } from './sdk/overfin.js';
 import { session } from './session.svelte';
 
@@ -13,6 +13,60 @@ export const downloads = $state<{ info: DownloadsInfo | null; held: Record<strin
 // The title whose download dialog is open (App shows it, over the page:
 // not inside the buttons' row, whose styles would reach it).
 export const asking = $state<{ title: Title | null }>({ title: null });
+
+// asks counts the dialog's openings and closings: an answer that comes
+// after a newer one (going elsewhere, Cancel, another title asked) is
+// left alone.
+let asks = 0;
+
+/** askFor opens the download dialog for a title once its details are
+ * read (an episode's row has no copies); closed, gone elsewhere or asked
+ * again meanwhile, nothing opens (and a failure isn't told). */
+export async function askFor(read: () => Promise<Title>): Promise<void> {
+  const n = ++asks;
+  // The device's free space as it is now, for the first choice (a moment
+  // at most: the app answers at once).
+  const space = freshInfo();
+  try {
+    const title = await read();
+    await Promise.race([space, new Promise((resolve) => setTimeout(resolve, SPACE_WAIT))]);
+    if (n === asks) asking.title = title;
+  } catch (err) {
+    if (n === asks) throw err;
+  }
+}
+
+const SPACE_WAIT = 1000;
+
+// freshInfo asks the app again how it downloads (its free space): kept
+// only when it answers.
+async function freshInfo(): Promise<void> {
+  const bridge = appDownloads();
+  if (!bridge || !downloads.info) return;
+  try {
+    downloads.info = await bridge.info();
+  } catch {
+    // The last answer stays.
+  }
+}
+
+/** closeAsking closes the download dialog, and drops an ask under way. */
+export function closeAsking(): void {
+  asks++;
+  asking.title = null;
+}
+
+/** sendDownload hands the dialog's request to the app's queue, then closes
+ * the dialog, unless it was closed meanwhile (another may be open since).
+ * The app's refusal is thrown (a DownloadsError). */
+export async function sendDownload(request: DownloadRequest): Promise<void> {
+  const on = downloadsFor();
+  if (!on) return;
+  const n = asks;
+  await on.bridge.download(on.profileId, request);
+  refreshHeld();
+  if (n === asks) closeAsking();
+}
 
 /** heldOf is where the active profile's download of a title is, if it asked for one. */
 export function heldOf(titleId: string): HeldTitle | undefined {
@@ -73,12 +127,20 @@ const watched = new Map<string, number>();
 const POLL = 3000;
 let poll: ReturnType<typeof setTimeout> | undefined;
 let reads = 0;
+let queued = false;
 
 /** watchHeld keeps the titles' download states in downloads.held while
  * they're shown; returns how to stop. */
 export function watchHeld(ids: string[]): () => void {
   for (const id of ids) watched.set(id, (watched.get(id) ?? 0) + 1);
-  refreshHeld();
+  // Asked once for every title shown at once (a season's rows).
+  if (!queued) {
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      refreshHeld();
+    });
+  }
   return () => {
     for (const id of ids) {
       const n = (watched.get(id) ?? 1) - 1;
@@ -101,6 +163,8 @@ export async function refreshHeld(): Promise<void> {
   try {
     got = await on.bridge.held(on.profileId, ids.slice(0, 500));
   } catch {
+    // Not answered (the app busy): asked again while one was under way.
+    if (n === reads && downloads.heldFor === on.profileId && Object.values(downloads.held).some(moving)) poll = setTimeout(refreshHeld, POLL);
     return;
   }
   if (n !== reads || on.profileId !== session.me?.activeProfile?.id) return;
@@ -117,7 +181,9 @@ export function openDownloads(): void {
 
 /** storedCopy is what the player needs to play a title from the device
  * (the SDK Player's stored option), when the profile has it downloaded;
- * else null, and it streams as usual. */
+ * else null, and it streams as usual. A copy downloaded plays from the
+ * device whether or not the account's template still allows downloads
+ * (no revocation: it plays offline anyway). */
 export async function storedCopy(titleId: string): Promise<NonNullable<PlayerOptions['stored']> | null> {
   if (!appDownloads()) return null;
   // The app answers at once, or plays wait for nothing: past a few
@@ -127,11 +193,12 @@ export async function storedCopy(titleId: string): Promise<NonNullable<PlayerOpt
   try {
     return await Promise.race([timeout, (async () => {
       await infoRead; // the player opened straight away (a reload): the app answers first
-      const on = downloadsFor();
-      if (!on) return null;
-      const held = (await on.bridge.held(on.profileId, [titleId]))[titleId];
+      const bridge = appDownloads();
+      const profileId = session.me?.activeProfile?.id;
+      if (!bridge || !downloads.info || !profileId) return null;
+      const held = (await bridge.held(profileId, [titleId]))[titleId];
       if (held?.state !== 'downloaded') return null;
-      return { copy: await on.bridge.stored(on.profileId, titleId), downloads: on.bridge, profileId: on.profileId };
+      return { copy: await bridge.stored(profileId, titleId), downloads: bridge, profileId };
     })().catch(() => null)]);
   } finally {
     clearTimeout(late);

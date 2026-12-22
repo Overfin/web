@@ -3,7 +3,7 @@
 // a bitrate: the app reckons a conversion's size from it), the audio a
 // conversion holds, and the subtitle tracks chosen (forced ones always come
 // along: the app adds them).
-import type { Copy, CopySubtitle, DownloadRequest, HeldTitle } from './sdk/overfin.js';
+import type { Copy, CopySubtitle, DownloadRequest, HeldTitle, Title } from './sdk/overfin.js';
 import { audioMenu, subtitleMenu, subtitlesFor } from './sdk/overfin.js';
 
 export interface Quality {
@@ -11,8 +11,9 @@ export interface Quality {
   delivery: 'file' | 'transcode';
   maxHeight?: DownloadRequest['maxHeight'];
   maxBitrateKbps?: number;
-  /** Its size: a file's exact, a conversion's at most (as the app reckons it). */
-  bytes: number;
+  /** Its size: a file's exact, a conversion's at most (as the app reckons
+   * it); unknown for a conversion of a copy whose length isn't (not read yet). */
+  bytes?: number;
 }
 
 // The conversions offered, by height: the video's bitrate (the audio comes
@@ -30,12 +31,17 @@ export function conversionBytes(maxBitrateKbps: number, durationMs: number): num
   return Math.ceil((((maxBitrateKbps + 512) * 1000) / 8) * (durationMs / 1000) * 1.05);
 }
 
-/** The qualities a copy can be downloaded in: the file as it is (not a
- * copy of several parts, which only converts), then the conversions below
- * its picture and its bitrate (at least the smallest one). */
-export function qualities(copy: Copy): Quality[] {
+/** The qualities a copy can be downloaded in: the file as it is, where
+ * the server sends it (not a copy of several parts, nor one not read yet,
+ * whose picture's facts aren't known, nor this server's own copies when
+ * its operator turned original files off: title.limits), then the
+ * conversions below its picture and its bitrate (at least the smallest
+ * one). */
+export function qualities(copy: Copy, { title }: { title?: Pick<Title, 'limits' | 'peers'> } = {}): Quality[] {
   const out: Quality[] = [];
-  if (!(copy.parts && copy.parts > 1)) out.push({ key: 'file', delivery: 'file', bytes: copy.size });
+  const theirs = !!title?.peers?.includes(copy.id);
+  const file = !(copy.parts && copy.parts > 1) && !!copy.video && (theirs || title?.limits?.originalFile !== false);
+  if (file) out.push({ key: 'file', delivery: 'file', bytes: copy.size });
   const v = copy.video;
   const kbps = copy.durationMs ? (copy.size * 8) / copy.durationMs : 0;
   // By its height, or its width for a wide picture (1920×800 is 1080p's).
@@ -43,7 +49,7 @@ export function qualities(copy: Copy): Quality[] {
   const shown = CONVERSIONS.filter((c) => fits(c.maxHeight) && (!kbps || c.maxBitrateKbps < kbps));
   const list = shown.length ? shown : CONVERSIONS.slice(-1);
   for (const c of list) {
-    out.push({ key: `${c.maxHeight}`, delivery: 'transcode', ...c, bytes: conversionBytes(c.maxBitrateKbps, copy.durationMs) });
+    out.push({ key: `${c.maxHeight}`, delivery: 'transcode', ...c, bytes: copy.durationMs > 0 ? conversionBytes(c.maxBitrateKbps, copy.durationMs) : undefined });
   }
   return out;
 }
@@ -53,7 +59,7 @@ export function qualities(copy: Copy): Quality[] {
 export function firstQuality(list: Quality[], freeBytes?: number): Quality | undefined {
   if (!list.length) return undefined;
   if (freeBytes === undefined) return list[0];
-  return list.find((q) => q.bytes <= freeBytes) ?? list[list.length - 1];
+  return list.find((q) => (q.bytes ?? 0) <= freeBytes) ?? list[list.length - 1];
 }
 
 /** The subtitles offered, as the player offers them: forced ones always

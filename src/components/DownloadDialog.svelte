@@ -9,7 +9,7 @@
   import { untrack } from 'svelte';
   import { i18n, t } from '../lib/i18n.svelte';
   import { session } from '../lib/session.svelte';
-  import { downloads, downloadsFor, refreshHeld } from '../lib/downloads.svelte';
+  import { downloads, downloadsFor, sendDownload } from '../lib/downloads.svelte';
   import { bytesText, downloadRequest, firstAudio, firstQuality, firstSubtitles, qualities, subtitleChoices } from '../lib/downloadchoice';
   import Modal from './Modal.svelte';
 
@@ -20,7 +20,7 @@
   // svelte-ignore state_referenced_locally
   let versionId = $state(title.copies?.[0]?.id ?? '');
   const copy = $derived(copies.find((c) => c.id === versionId) ?? copies[0]);
-  const list = $derived(copy ? qualities(copy) : []);
+  const list = $derived(copy ? qualities(copy, { title }) : []);
   let qualityKey = $state('');
   let audioTrack = $state<string | undefined>();
   let subtitles = $state<string[]>([]);
@@ -32,7 +32,7 @@
     const c = copy;
     if (!c) return;
     untrack(() => {
-      qualityKey = firstQuality(qualities(c), downloads.info?.freeBytes)?.key ?? '';
+      qualityKey = firstQuality(qualities(c, { title }), downloads.info?.freeBytes)?.key ?? '';
       audioTrack = firstAudio(c, profile?.audioLanguage, i18n.locale);
       subtitles = firstSubtitles(c, profile?.subtitleLanguage);
       message = '';
@@ -50,17 +50,15 @@
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
-    const on = downloadsFor();
-    if (!on || !copy || !quality) return;
+    if (!downloadsFor() || !copy || !quality) return;
     sending = true;
     message = '';
     try {
-      await on.bridge.download(on.profileId, downloadRequest(title.id, copy, quality, audioTrack, subtitles));
-      refreshHeld();
-      close();
+      // Closed once the app has it (not if it was closed meanwhile).
+      await sendDownload(downloadRequest(title.id, copy, quality, audioTrack, subtitles));
     } catch (err) {
       if (err instanceof DownloadsError && err.type === 'no-space') {
-        message = t('download.noSpace', { need: size(Number(err.details.needBytes) || quality.bytes), free: size(Number(err.details.freeBytes) || 0) });
+        message = t('download.noSpace', { need: size(Number(err.details.needBytes) || quality.bytes || 0), free: size(Number(err.details.freeBytes) || 0) });
       } else if (err instanceof DownloadsError && err.type === 'not-found') {
         message = t('download.notFound');
       } else {
@@ -89,7 +87,7 @@
           <input type="radio" name="download-quality" value={q.key} bind:group={qualityKey} />
           <span>
             {q.delivery === 'file' ? t('download.asItIs') : t('download.converted', { height: q.maxHeight ?? '', rate: mbps(q.maxBitrateKbps ?? 0) })}
-            <span class="muted small">{' · ' + (q.delivery === 'file' ? size(q.bytes) : t('download.atMost', { size: size(q.bytes) }))}</span>
+            {#if q.bytes !== undefined}<span class="muted small">{' · ' + (q.delivery === 'file' ? size(q.bytes) : t('download.atMost', { size: size(q.bytes) }))}</span>{/if}
           </span>
         </label>
       {/each}

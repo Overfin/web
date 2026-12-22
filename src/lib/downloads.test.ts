@@ -2,13 +2,13 @@
 // when they're offered, where titles are, and a downloaded title played
 // from the device by the SDK's Player.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Me } from './sdk/overfin.js';
+import type { Me, Title } from './sdk/overfin.js';
 import { Overfin } from './sdk/overfin.js';
 
 vi.mock('./client', () => ({ overfin: {}, OverfinError: class extends Error {} }));
 
 import { session } from './session.svelte';
-import { canDownload, downloads, heldOf, loadDownloads, offered, openDownloads, storedCopy, watchHeld } from './downloads.svelte';
+import { askFor, asking, canDownload, closeAsking, downloads, heldOf, loadDownloads, offered, openDownloads, sendDownload, storedCopy, watchHeld } from './downloads.svelte';
 
 type Call = { method: string; args: Record<string, unknown> };
 
@@ -76,15 +76,26 @@ describe('downloads, offered', () => {
     expect(calls[1].args).toEqual({ profileId: 'p1' });
   });
 
-  it('a template without downloads: the app is never asked for titles', async () => {
+  it('a template without downloads: nothing offered, the app never asked where titles shown are', async () => {
     session.me = me(0);
     const calls = app({ info: () => info, held: () => ({ titles: {} }) });
     await loadDownloads();
     expect(canDownload()).toBe(false);
     const stop = watchHeld(['title_movie_tmdb_1']);
-    expect(await storedCopy('title_movie_tmdb_1')).toBe(null);
+    await settle();
     stop();
     expect(calls.map((c) => c.method)).toEqual(['info']);
+  });
+
+  it('a title downloaded before the operator stopped allowing downloads still plays from the device', async () => {
+    session.me = me(0);
+    app({
+      info: () => info,
+      held: () => ({ titles: { title_movie_tmdb_1: { state: 'downloaded', percent: 100, bytes: 1, totalBytes: 1, peer: false } } }),
+      stored: () => ({ source: 'overfin-store://0123456789abcdef0123456789abcdef/file', titleId: 'title_movie_tmdb_1' }),
+    });
+    await loadDownloads();
+    expect((await storedCopy('title_movie_tmdb_1'))?.copy.source).toBe('overfin-store://0123456789abcdef0123456789abcdef/file');
   });
 });
 
@@ -113,6 +124,43 @@ describe('where titles are', () => {
     // Another profile on: not its download.
     session.me = me(2, 'p2');
     expect(heldOf('title_movie_tmdb_1')).toBeUndefined();
+    stop();
+  });
+});
+
+describe('where titles are, for a season\'s rows', () => {
+  it('the rows shown at once are asked about in one call', async () => {
+    session.me = me(2);
+    const calls = app({ info: () => info, held: () => ({ titles: {} }) });
+    await loadDownloads();
+    const before = calls.filter((c) => c.method === 'held').length;
+    const stops = Array.from({ length: 20 }, (_, i) => watchHeld([`title_series_tmdb_1_e${i + 1}`]));
+    await settle();
+    const held = calls.filter((c) => c.method === 'held').slice(before);
+    expect(held.length).toBe(1);
+    expect((held[0].args.titleIds as string[]).length).toBe(20);
+    for (const stop of stops) stop();
+  });
+});
+
+describe('where titles are, when the app fails to answer', () => {
+  it('a download under way is asked about again after a call that failed', async () => {
+    session.me = me(2);
+    let fail = false;
+    const calls = app({
+      info: () => info,
+      held: () => (fail ? { error: 'unreachable' } : { titles: { title_movie_tmdb_1: { state: 'downloading', percent: 40, bytes: 1, totalBytes: 2, peer: false } } }),
+    });
+    await loadDownloads();
+    vi.useFakeTimers();
+    const stop = watchHeld(['title_movie_tmdb_1']);
+    await vi.advanceTimersByTimeAsync(0);
+    fail = true;
+    await vi.advanceTimersByTimeAsync(3000); // this one fails
+    const asked = calls.filter((c) => c.method === 'held').length;
+    fail = false;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(calls.filter((c) => c.method === 'held').length).toBeGreaterThan(asked);
     stop();
   });
 });
@@ -182,5 +230,104 @@ describe('playing a downloaded title', () => {
     const reports = calls.filter((c) => c.method === 'report').map((c) => c.args);
     expect(reports.at(-1)).toEqual({ profileId: 'p1', titleId: film.id, kind: 'stop', positionMs: 30_000 });
     delete (globalThis as Record<string, unknown>).document;
+  });
+});
+
+describe('the download dialog, while answers are on their way', () => {
+  const title = (id: string) => ({ id, kind: 'episode', name: id, playable: true, copies: [] }) as unknown as Title;
+  const later = <T,>() => {
+    let resolve!: (v: T) => void;
+    const promise = new Promise<T>((r) => (resolve = r));
+    return { promise, resolve };
+  };
+
+  it('an episode’s details coming after the person went elsewhere open no dialog there', async () => {
+    asking.title = null;
+    const read = later<Title>();
+    const opening = askFor(() => read.promise);
+    closeAsking(); // going elsewhere (App) closes it
+    read.resolve(title('e1'));
+    await opening;
+    expect(asking.title).toBe(null);
+  });
+
+  it('of two asks under way, the last one opens', async () => {
+    asking.title = null;
+    const first = later<Title>();
+    const second = later<Title>();
+    const a = askFor(() => first.promise);
+    const b = askFor(() => second.promise);
+    second.resolve(title('e2'));
+    await b;
+    first.resolve(title('e1'));
+    await a;
+    expect((asking.title as Title | null)?.id).toBe('e2');
+  });
+
+  it('a download the app took after its dialog was closed doesn’t close the dialog open since', async () => {
+    session.me = me(2);
+    let answer!: () => void;
+    const calls: Call[] = [];
+    (globalThis as Record<string, unknown>).OverfinDownloads = {
+      post(message: string) {
+        const { id, method, args } = JSON.parse(message);
+        calls.push({ method, args });
+        const reply = (result: unknown) => (globalThis as unknown as { __overfinDownloads: (m: unknown) => void }).__overfinDownloads({ id, result });
+        if (method === 'info') queueMicrotask(() => reply(info));
+        else if (method === 'download') answer = () => reply({ queued: true });
+        else queueMicrotask(() => reply({ titles: {} }));
+      },
+    };
+    await loadDownloads();
+    await askFor(() => Promise.resolve(title('e1')));
+    const sent = sendDownload({ titleId: 'e1', versionId: 'v1', delivery: 'file', subtitles: [] });
+    await settle();
+    closeAsking(); // Cancel, while the app hasn't answered
+    await askFor(() => Promise.resolve(title('e2')));
+    answer();
+    await sent;
+    expect(calls.some((c) => c.method === 'download')).toBe(true);
+    expect((asking.title as Title | null)?.id).toBe('e2');
+  });
+
+  it('the device\'s free space is asked again as the dialog opens (the first choice fits what\'s free now)', async () => {
+    session.me = me(2);
+    let free = 50e9;
+    app({ info: () => ({ ...info, freeBytes: free }), held: () => ({ titles: {} }) });
+    await loadDownloads();
+    free = 1e9; // filled since
+    // The app answers a moment after the episode's details came: the dialog opens once it has.
+    const bridge = (globalThis as Record<string, unknown>).OverfinDownloads as { post: (m: string) => void };
+    const post = bridge.post;
+    bridge.post = (m: string) => void setTimeout(() => post(m), 20);
+    await askFor(() => Promise.resolve(title('e1')));
+    expect((asking.title as Title | null)?.id).toBe('e1');
+    expect(downloads.info?.freeBytes).toBe(1e9);
+  });
+
+  it('an app that doesn\'t say its free space holds the dialog up a second at most', async () => {
+    session.me = me(2);
+    const calls = app({ info: () => info, held: () => ({ titles: {} }) });
+    await loadDownloads();
+    // No answer from now on.
+    (globalThis as Record<string, unknown>).OverfinDownloads = { post: (m: string) => void calls.push(JSON.parse(m)) };
+    vi.useFakeTimers();
+    asking.title = null;
+    const opening = askFor(() => Promise.resolve(title('e1')));
+    await vi.advanceTimersByTimeAsync(999);
+    expect(asking.title).toBe(null);
+    await vi.advanceTimersByTimeAsync(1);
+    await opening;
+    expect((asking.title as Title | null)?.id).toBe('e1');
+    expect(downloads.info?.freeBytes).toBe(50e9);
+  });
+
+  it('a download the app took closes its dialog', async () => {
+    session.me = me(2);
+    app({ info: () => info, download: () => ({ queued: true }), held: () => ({ titles: {} }) });
+    await loadDownloads();
+    await askFor(() => Promise.resolve(title('e1')));
+    await sendDownload({ titleId: 'e1', versionId: 'v1', delivery: 'file', subtitles: [] });
+    expect(asking.title).toBe(null);
   });
 });
