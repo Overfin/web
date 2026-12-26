@@ -22,6 +22,7 @@
   import PageError from './components/PageError.svelte';
   import Skeleton from './components/Skeleton.svelte';
   import Account from './pages/Account.svelte';
+  import History from './pages/History.svelte';
   import Discover from './pages/Discover.svelte';
   import Home from './pages/Home.svelte';
   import Library from './pages/Library.svelte';
@@ -237,7 +238,7 @@
       {:else if route.parts[0] === 'favorites'}
         <Favorites />
       {:else if route.parts[0] === 'history' && route.parts.length === 1}
-        <TitleList source={{ history: true }} />
+        <History />
       {:else if route.parts[0] === 'discover' && route.parts.length === 1}
         <Discover />
       {:else if route.parts[0] === 'discover' && discoverListOf(route.parts.slice(1), route.params)}
