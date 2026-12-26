@@ -186,9 +186,11 @@
     gap: 16px;
     flex-wrap: wrap;
     max-width: 860px;
+    margin-inline: auto;
   }
   section, .muted {
     max-width: 860px;
+    margin-inline: auto;
   }
   section {
     margin-bottom: 28px;
