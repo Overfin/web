@@ -196,7 +196,6 @@ export default {
   'title.country': 'Country',
   'title.countries': 'Countries',
   'title.imdb': 'IMDb',
-  'title.trailer': 'Trailer',
   'title.trailerLabel': 'Trailer, on {site}',
   'title.guests': 'Guest stars',
   'title.video': 'Video',

@@ -110,20 +110,14 @@ header {
   align-items: center; gap: 1.5rem; min-height: var(--header-h); padding: var(--overfin-titlebar-height, 0px) var(--gutter) 0; color: var(--text);
   background: transparent;
 }
-/* Behind it, no line: a veil of the page's colour, fading down past the
-   header's bottom, so its text stays readable over what scrolls under. */
+/* Behind it, no line: a veil of the page's colour, as tall as the header on
+   every page, scrolled or not; it hides what passes under the menu. The
+   picture's own veil is apart (.page-backdrop::before). */
 header::before {
-  content: ""; position: absolute; inset: 0 0 auto 0; height: calc(var(--header-h) * 2.6); z-index: -1; pointer-events: none;
-  background: linear-gradient(180deg, rgba(var(--bg-rgb), .88) 0%, rgba(var(--bg-rgb), .8) 18%, rgba(var(--bg-rgb), .65) 36%,
-    rgba(var(--bg-rgb), .45) 55%, rgba(var(--bg-rgb), .24) 74%, rgba(var(--bg-rgb), .08) 90%, rgba(var(--bg-rgb), 0) 100%);
-  transition: height .25s;
+  content: ""; position: absolute; inset: 0 0 auto 0; height: var(--header-h); z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(var(--bg-rgb), .88) 0%, rgba(var(--bg-rgb), .84) 40%, rgba(var(--bg-rgb), .7) 54%,
+    rgba(var(--bg-rgb), .48) 68%, rgba(var(--bg-rgb), .24) 82%, rgba(var(--bg-rgb), .08) 93%, rgba(var(--bg-rgb), 0) 100%);
 }
-/* At a page's top, the veil stops at the header's foot: past it, it would
-   dim the page's own first lines (its title, a title's poster), which sit
-   there unscrolled. A title's backdrop is veiled already. Only the home
-   page's slideshow, its picture bright under the header, keeps it long. */
-html:not(.has-slides) header:not(.scrolled)::before { height: var(--header-h); }
-@media (prefers-reduced-motion: reduce) { header::before { transition: none; } }
 /* Over pictures, its words keep a soft shadow. */
 header .brand, header nav a, header .who { text-shadow: 0 1px 2px rgba(0, 0, 0, .8), 0 0 14px rgba(0, 0, 0, .6); }
 .brand { grid-area: brand; display: inline-flex; align-items: center; font-weight: 800; font-size: 1.15rem; letter-spacing: .01em; color: var(--text); }
@@ -165,6 +159,7 @@ header nav a.active {
 .menu { grid-area: menu; position: relative; }
 .menu .who { background: none; border: none; box-shadow: none; padding: .25rem .4rem; gap: .6rem; }
 .menu .who:hover { background: var(--panel-2); }
+.menu .avatar { background: rgba(var(--bg-rgb), .55); border: 1px solid rgba(var(--text-rgb), .18); box-shadow: none; }
 .menu .name { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dropdown {
   position: absolute; right: 0; top: calc(100% + .4rem); min-width: 14rem; padding: .4rem;
@@ -728,15 +723,30 @@ svg.arrow { display: block; width: 1.4rem; height: 1.4rem; fill: none; stroke: c
    with its icon first, in the text's color. */
 .hero .actions button:not(.toggle), .hero .actions a.button:not(.toggle), .slide .actions button:not(.toggle),
 .slide .actions a.button:not(.toggle), .season-head button { border-radius: 999px; }
+/* Over a picture they're flat, as the slideshow's arrows are: Play in the
+   text's color, the others the page's color, see-through, with a thin
+   edge. The accent is for what's on. */
+.hero .actions button, .hero .actions a.button, .slide .actions button, .slide .actions a.button {
+  background: rgba(var(--bg-rgb), .55); border-color: rgba(var(--text-rgb), .18); box-shadow: none;
+}
+.hero .actions button:hover, .hero .actions a.button:hover, .slide .actions button:hover, .slide .actions a.button:hover {
+  background: rgba(var(--bg-rgb), .75); border-color: rgba(var(--text-rgb), .35);
+}
+.hero .actions button.primary, .hero .actions a.button.primary, .slide .actions button.primary, .slide .actions a.button.primary {
+  background: var(--text); border-color: transparent; color: var(--bg);
+}
+.hero .actions button.primary:hover, .hero .actions a.button.primary:hover, .slide .actions button.primary:hover, .slide .actions a.button.primary:hover {
+  background: #fff; border-color: transparent;
+}
 svg.icon { width: 1.15em; height: 1.15em; flex: none; fill: currentColor; margin-inline-start: -.25em; }
 
 /* A title's list, watched and favorite: round icons that fill in when on. */
 .actions .toggle { width: 2.5rem; padding: 0; border-radius: 50%; color: var(--text); }
 .actions .toggle svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
-.actions .toggle.on { color: var(--accent); border-color: rgba(var(--accent-rgb), .55); }
+.actions .toggle.on, .hero .actions .toggle.on { color: var(--accent); border-color: rgba(var(--accent-rgb), .55); }
 .actions .toggle.on svg { fill: currentColor; }
 .actions .toggle.on svg .mark { stroke: var(--on-accent); fill: none; }
-.actions .toggle.heart.on { color: #ff6b8a; border-color: rgba(255, 107, 138, .55); }
+.actions .toggle.heart.on, .hero .actions .toggle.heart.on { color: #ff6b8a; border-color: rgba(255, 107, 138, .55); }
 @media (max-width: 600px) { .actions .toggle { flex: 0 0 auto; } }
 
 /* The page's backdrop (components/PageBackdrop): fixed behind everything,
@@ -745,6 +755,13 @@ svg.icon { width: 1.15em; height: 1.15em; flex: none; fill: currentColor; margin
    sheet, and the header lets it show through. */
 .page-backdrop { position: fixed; inset: 0; z-index: 0; background: var(--bg); pointer-events: none; }
 .page-backdrop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+/* The top of the picture, darkened: part of the backdrop, under the page's
+   content, the same on every page. */
+.page-backdrop::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: calc(var(--header-h) * 1.5); z-index: 1;
+  background: linear-gradient(180deg, rgba(var(--bg-rgb), .6) 0%, rgba(var(--bg-rgb), .47) 30%, rgba(var(--bg-rgb), .3) 50%,
+    rgba(var(--bg-rgb), .13) 70%, rgba(var(--bg-rgb), .03) 88%, rgba(var(--bg-rgb), 0) 100%);
+}
 .page-backdrop::after {
   content: ""; position: absolute; inset: 0;
   background:
@@ -829,12 +846,13 @@ html.has-backdrop .slides + .sheet { --under: 8rem; background: linear-gradient(
 .slide .text { grid-column: 1; grid-row: 2; justify-self: stretch; }
 .slide .actions { grid-column: 1; grid-row: 3; justify-self: stretch; }
 /* An oval, darkest at the text's left and fading out on every side long
-   before its box ends: a box's edges showed on bright and dark pictures. */
+   before its box ends: a box's edges showed on bright and dark pictures.
+   Black, not the page's color: that one is lighter than a black picture. */
 html.has-backdrop .slide .content::before {
   content: ""; position: relative; z-index: -1; pointer-events: none; justify-self: stretch;
   grid-column: 1; grid-row: 1 / 4;
   margin: -6rem -22rem -6rem calc(-1 * var(--gutter));
-  background: rgba(var(--bg-rgb), .64);
+  background: rgba(0, 0, 0, .64);
   -webkit-mask-image: radial-gradient(ellipse 100% 50% at 0% 50%, #000 0%, rgba(0, 0, 0, .9) 38%, rgba(0, 0, 0, .55) 64%, rgba(0, 0, 0, .2) 85%, transparent 100%);
   mask-image: radial-gradient(ellipse 100% 50% at 0% 50%, #000 0%, rgba(0, 0, 0, .9) 38%, rgba(0, 0, 0, .55) 64%, rgba(0, 0, 0, .2) 85%, transparent 100%);
 }

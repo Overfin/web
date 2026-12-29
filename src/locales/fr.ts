@@ -197,7 +197,6 @@ const fr: Record<keyof typeof en, string> = {
   'title.country': 'Pays',
   'title.countries': 'Pays',
   'title.imdb': 'IMDb',
-  'title.trailer': 'Bande-annonce',
   'title.trailerLabel': 'Bande-annonce, sur {site}',
   'title.guests': 'Invités',
   'title.video': 'Vidéo',

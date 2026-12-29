@@ -1,5 +1,6 @@
 <!-- The home page's slideshow: a mix of the library's titles, each with its
-     backdrop, logo, details and what to do: most among those that fit the
+     backdrop, logo, details, Play and More info (its marks are on its
+     page): most among those that fit the
      profile best, some trending, some newly added, some of the best rated,
      and the rest at random, all within
      what the profile may see. It moves on every few seconds, and holds still while
@@ -23,7 +24,6 @@
   import { pickSlides } from '../lib/slides';
   import Arrow from './Arrow.svelte';
   import ButtonIcon from './ButtonIcon.svelte';
-  import Marks from './Marks.svelte';
 
   // random: the library at random, which the slides are picked from.
   let { random, profile = '' }: {
@@ -38,8 +38,6 @@
   // Until the titles are there, the slideshow keeps its place.
   let pending = $state(true);
   let index = $state(0);
-  // Slides shown so far, and the next one: only their backdrops load.
-  let seen = $state(new Set([0, 1]));
   // Each series' episode to play (the one in progress, the next, or the
   // first), asked for when its slide first shows; null when it has none.
   let episodes = $state<Record<string, { id: string; positionMs: number } | null>>({});
@@ -82,7 +80,6 @@
     if (!slides.length) return;
     index = (i + slides.length) % slides.length;
     keepSlideIndex(profile, index);
-    seen = new Set([...seen, index, (index + 1) % slides.length]);
   }
 
   $effect(() => {
@@ -204,19 +201,13 @@
               <button class="primary" onclick={() => play(item.id)}>
                 <ButtonIcon name="play">{position ? t('home.resume') : t('item.play')}</ButtonIcon>
               </button>
-              <a class="button toggle" href={titlePathOf(item)} aria-label={t('home.moreInfo')} title={t('home.moreInfo')}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.6v.1" /></svg>
-              </a>
-              {#if seen.has(i)}<Marks id={item.id} played={item.userState?.played} favorite={item.userState?.favorite} />{/if}
+              <a class="button" href={titlePathOf(item)}><ButtonIcon name="info">{t('home.moreInfo')}</ButtonIcon></a>
             {:else if episodes[item.id]}
               {@const ep = episodes[item.id]!}
               <button class="primary" onclick={() => play(ep.id, ep.positionMs)}>
                 <ButtonIcon name="play">{ep.positionMs ? t('home.resume') : t('item.play')}</ButtonIcon>
               </button>
-              <a class="button toggle" href={titlePathOf(item)} aria-label={t('home.moreInfo')} title={t('home.moreInfo')}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.6v.1" /></svg>
-              </a>
-              {#if seen.has(i)}<Marks id={item.id} played={item.userState?.played} favorite={item.userState?.favorite} />{/if}
+              <a class="button" href={titlePathOf(item)}><ButtonIcon name="info">{t('home.moreInfo')}</ButtonIcon></a>
             {:else}
               <a class="button primary" href={titlePathOf(item)}><ButtonIcon name="info">{t('home.seeSeries')}</ButtonIcon></a>
             {/if}

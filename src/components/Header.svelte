@@ -54,13 +54,6 @@
       edges();
     });
   });
-  // Scrolled from the top: the veil behind the header then reaches further
-  // down, over what passes under it (app.css).
-  let scrolled = $state(typeof window !== 'undefined' && window.scrollY > 0);
-  function scrolling() {
-    const now = window.scrollY > 0;
-    if (now !== scrolled) scrolled = now;
-  }
   let menu: HTMLDivElement;
   let toggle: HTMLButtonElement;
   // The sections' list, on phones.
@@ -141,9 +134,9 @@
   }
 </script>
 
-<svelte:window onclick={outside} onkeydown={keydown} onresize={edges} onscroll={scrolling} />
+<svelte:window onclick={outside} onkeydown={keydown} onresize={edges} />
 
-<header class:scrolled>
+<header>
   <!-- Phones: the sections behind a button. -->
   <button class="sections-toggle" type="button" bind:this={sectionsToggle} aria-expanded={sectionsOpen} aria-controls="sections"
     aria-label={t('nav.sections')} title={t('nav.sections')} onclick={toggleSections}>

@@ -338,21 +338,23 @@
           <!-- In Overfin's app, when it downloads: a film or an episode to
                keep on the device. -->
           <DownloadButton item={title} />
-          {#if title.trailer}
-            <!-- Its trailer on YouTube or Vimeo, in a new tab: the site
-                 links to it, it never plays it (SECURITY.md rule 76). -->
-            <a class="button" href={title.trailer} target="_blank" rel="noopener noreferrer"
-              aria-label={t('title.trailerLabel', { site: siteOf(title.trailer) })}><span>{t('title.trailer')}</span><span class="out" aria-hidden="true">↗</span></a>
-          {/if}
           <!-- My list, watched, favorite: icons that fill in when on (the
-               heart on films and series only: favorites are those), and
-               its collection. -->
+               heart on films and series only: favorites are those), its
+               collection and its trailer. -->
           <span class="marks">
             <Marks id={title.id} played={title.userState?.played} favorite={title.userState?.favorite} heart={title.kind === 'movie' || title.kind === 'series'}
               onplayed={title.kind === 'series' || title.kind === 'season' ? () => markedWhole(title, seasonID) : undefined} />
             {#if title.collection}
               <a class="button toggle" href={collectionPath(title.collection.id, title.collection.name)} aria-label={t('title.seeCollection')} title={t('title.seeCollection')}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="12" height="15" rx="1.5" /><path d="M4.5 7v12a1.5 1.5 0 0 0 1.5 1.5h10" /></svg>
+              </a>
+            {/if}
+            {#if title.trailer}
+              <!-- Its trailer on YouTube or Vimeo, in a new tab: the site
+                   links to it, it never plays it (SECURITY.md rule 76). -->
+              {@const label = t('title.trailerLabel', { site: siteOf(title.trailer) })}
+              <a class="button toggle" href={title.trailer} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10.2 9.2v5.6l4.6-2.8z" /></svg>
               </a>
             {/if}
           </span>
